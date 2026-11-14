@@ -77,3 +77,11 @@ Development strictly enforces the Red-Green-Refactor cycle across separate `agy`
 | 2026-11-10 | Dart MVC via AbstractModel/Controller | Match course requirements while preserving Flutter reactivity | Student Team |
 | 2026-11-10 | Pure Dart Model layer | Enables instant headless unit testing without Flutter engine | Student Team |
 | 2026-11-10 | Supabase Edge Function for Azure | Absolute defense against API key leakage in mobile binaries | Student Team |
+
+---
+
+## 7. Exception Declaration Convention (Dart has no `throws` clause)
+Dart has no checked exceptions, so declared exceptions are enforced by convention in three places:
+* **In the doc comment**: every method that can throw documents it in its `///` comment as `/// Throws [ExceptionClass] if <condition>.`
+* **In the method body**: throw explicit domain exception classes (e.g. `throw CardSchedulingException(...)`), each implementing `Exception`.
+* **On the UML class diagram**: annotate the operation signature with the exception, e.g. `+ reviewCard(cardId: String, rating: int): void <<throws CardSchedulingException>>`.
