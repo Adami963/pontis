@@ -1,0 +1,242 @@
+@startuml
+set namespaceSeparator ::
+
+class "pontis::src::model::curriculum::flashcard_class.dart::FlashcardClass" {
+  +List<Flashcard> cards
+  +void rateCard()
+  +void start()
+  +bool isComplete()
+}
+
+"pontis::src::contract::domain_contract.dart::StudyClass" <|-- "pontis::src::model::curriculum::flashcard_class.dart::FlashcardClass"
+
+class "pontis::src::model::curriculum::fill_in_blank_class.dart::FillInBlankClass" {
+  +List<FillInBlankExercise> exercises
+  +bool submitAnswer()
+  +void start()
+  +bool isComplete()
+}
+
+"pontis::src::contract::domain_contract.dart::StudyClass" <|-- "pontis::src::model::curriculum::fill_in_blank_class.dart::FillInBlankClass"
+
+class "pontis::src::model::curriculum::pronunciation_class.dart::PronunciationClass" {
+  +List<PronunciationExercise> exercises
+  +PronunciationResult recordAttempt()
+  +void start()
+  +bool isComplete()
+}
+
+"pontis::src::contract::domain_contract.dart::StudyClass" <|-- "pontis::src::model::curriculum::pronunciation_class.dart::PronunciationClass"
+
+class "pontis::src::model::flashcard::fsrs_scheduler.dart::FSRSScheduler" {
+  +CardReview schedule()
+  +List<Flashcard> getDueCards()
+}
+
+class "pontis::src::model::flashcard::flashcard_model.dart::FlashcardModel" {
+  -FSRSScheduler _scheduler
+  -List<Flashcard> _cards
+  -int _currentIndex
+  -bool _isFlipped
+  +void loadCards()
+  +void flipCard()
+  +void rateCurrentCard()
+  +void shuffleCards()
+  +List<Flashcard> getDueCards()
+  +Flashcard? getCurrentCard()
+  +int getRemainingCount()
+  +bool isFlipped()
+}
+
+"pontis::src::model::flashcard::flashcard_model.dart::FlashcardModel" o-- "pontis::src::model::flashcard::fsrs_scheduler.dart::FSRSScheduler"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::flashcard::flashcard_model.dart::FlashcardModel"
+
+class "pontis::src::model::fillinblank::answer_checker.dart::AnswerChecker" {
+  +String normalize()
+  +bool compare()
+}
+
+class "pontis::src::model::fillinblank::fill_in_blank_model.dart::FillInBlankModel" {
+  -FillInBlankExercise? _exercise
+  -Map<int, WordTile> _placedTiles
+  -List<WordTile> _availableTiles
+  -AnswerChecker _answerChecker
+  -bool _isEvaluated
+  -bool _isCorrect
+  +void loadExercise()
+  +void placeTile()
+  +void removeTile()
+  +bool submit()
+  +void reset()
+  +bool isEvaluated()
+  +bool isCorrect()
+  +Map<int, WordTile> getPlacedTiles()
+  +List<WordTile> getAvailableTiles()
+}
+
+"pontis::src::model::fillinblank::fill_in_blank_model.dart::FillInBlankModel" o-- "pontis::src::contract::domain_contract.dart::FillInBlankExercise"
+"pontis::src::model::fillinblank::fill_in_blank_model.dart::FillInBlankModel" o-- "pontis::src::model::fillinblank::answer_checker.dart::AnswerChecker"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::fillinblank::fill_in_blank_model.dart::FillInBlankModel"
+
+class "pontis::src::model::pronunciation::speech_recognizer.dart::SpeechRecognizer" {
+  +String transcribe()
+}
+
+class "pontis::src::model::pronunciation::vosk_recognizer.dart::VoskRecognizer" {
+  -String _modelPath
+  +String transcribe()
+}
+
+"pontis::src::model::pronunciation::speech_recognizer.dart::SpeechRecognizer" <|-- "pontis::src::model::pronunciation::vosk_recognizer.dart::VoskRecognizer"
+
+class "pontis::src::model::pronunciation::whisper_recognizer.dart::WhisperRecognizer" {
+  -String _modelPath
+  +String transcribe()
+}
+
+"pontis::src::model::pronunciation::speech_recognizer.dart::SpeechRecognizer" <|-- "pontis::src::model::pronunciation::whisper_recognizer.dart::WhisperRecognizer"
+
+class "pontis::src::model::pronunciation::speech_evaluation_model.dart::SpeechEvaluationModel" {
+  -PronunciationExercise? _currentExercise
+  -SpeechRecognizer _speechRecognizer
+  -AzurePronunciationAssessor _azureAssessor
+  -bool _isRecording
+  -PronunciationResult? _lastResult
+  +void loadExercise()
+  +void startRecording()
+  +void stopRecording()
+  +PronunciationResult evaluateSpeech()
+  +bool isRecording()
+  +PronunciationResult? getLastResult()
+}
+
+"pontis::src::model::pronunciation::speech_evaluation_model.dart::SpeechEvaluationModel" o-- "pontis::src::contract::domain_contract.dart::PronunciationExercise"
+"pontis::src::model::pronunciation::speech_evaluation_model.dart::SpeechEvaluationModel" o-- "pontis::src::model::pronunciation::speech_recognizer.dart::SpeechRecognizer"
+"pontis::src::model::pronunciation::speech_evaluation_model.dart::SpeechEvaluationModel" o-- "pontis::src::model::pronunciation::azure_pronunciation_assessor.dart::AzurePronunciationAssessor"
+"pontis::src::model::pronunciation::speech_evaluation_model.dart::SpeechEvaluationModel" o-- "pontis::src::contract::domain_contract.dart::PronunciationResult"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::pronunciation::speech_evaluation_model.dart::SpeechEvaluationModel"
+
+class "pontis::src::model::pronunciation::azure_pronunciation_assessor.dart::AzurePronunciationAssessor" {
+  -String _edgeFunctionEndpoint
+  +PronunciationResult assess()
+}
+
+class "pontis::src::model::test::test_scoring_model.dart::TestScoringModel" {
+  -Test? _currentTest
+  -TestAttempt? _currentAttempt
+  -int _currentQuestionIndex
+  -AnswerOption? _selectedOption
+  +void startTest()
+  +void selectOption()
+  +bool submitCurrentAnswer()
+  +void nextQuestion()
+  +TestAttempt finishTest()
+  +int getScore()
+  +Question? getCurrentQuestion()
+  +int getCurrentQuestionIndex()
+}
+
+"pontis::src::model::test::test_scoring_model.dart::TestScoringModel" o-- "pontis::src::contract::domain_contract.dart::Test"
+"pontis::src::model::test::test_scoring_model.dart::TestScoringModel" o-- "pontis::src::contract::domain_contract.dart::TestAttempt"
+"pontis::src::model::test::test_scoring_model.dart::TestScoringModel" o-- "pontis::src::contract::domain_contract.dart::AnswerOption"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::test::test_scoring_model.dart::TestScoringModel"
+
+class "pontis::src::model::auth::auth_service.dart::AuthService" {
+  +User signUp()
+  +Session signIn()
+  +void signOut()
+  +void resetPassword()
+}
+
+class "pontis::src::model::auth::account_deletion_service.dart::AccountDeletionService" {
+  +void requestDeletion()
+  +void confirmDeletion()
+  +void deleteUserData()
+}
+
+class "pontis::src::model::auth::auth_session_model.dart::AuthSessionModel" {
+  -AuthService _authService
+  -AccountDeletionService _deletionService
+  -User? _currentUser
+  -Session? _currentSession
+  +User signUp()
+  +Session signIn()
+  +void signOut()
+  +void resetPassword()
+  +void requestAccountDeletion()
+  +void confirmAccountDeletion()
+  +User? getCurrentUser()
+  +Session? getCurrentSession()
+  +bool isAuthenticated()
+}
+
+"pontis::src::model::auth::auth_session_model.dart::AuthSessionModel" o-- "pontis::src::model::auth::auth_service.dart::AuthService"
+"pontis::src::model::auth::auth_session_model.dart::AuthSessionModel" o-- "pontis::src::model::auth::account_deletion_service.dart::AccountDeletionService"
+"pontis::src::model::auth::auth_session_model.dart::AuthSessionModel" o-- "pontis::src::contract::domain_contract.dart::User"
+"pontis::src::model::auth::auth_session_model.dart::AuthSessionModel" o-- "pontis::src::contract::domain_contract.dart::Session"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::auth::auth_session_model.dart::AuthSessionModel"
+
+class "pontis::src::model::onboarding::onboarding_flow.dart::OnboardingFlow" {
+  +int currentStep
+  +void next()
+  +void back()
+  +void complete()
+}
+
+class "pontis::src::model::onboarding::onboarding_model.dart::OnboardingModel" {
+  -OnboardingFlow _flow
+  -UserPreferences _preferences
+  +void nextStep()
+  +void previousStep()
+  +void selectLanguage()
+  +void setExperienceLevel()
+  +void completeOnboarding()
+  +int getCurrentStep()
+  +UserPreferences getPreferences()
+  +bool isCompleted()
+}
+
+"pontis::src::model::onboarding::onboarding_model.dart::OnboardingModel" o-- "pontis::src::model::onboarding::onboarding_flow.dart::OnboardingFlow"
+"pontis::src::model::onboarding::onboarding_model.dart::OnboardingModel" o-- "pontis::src::contract::domain_contract.dart::UserPreferences"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::onboarding::onboarding_model.dart::OnboardingModel"
+
+class "pontis::src::model::progress::progress_report.dart::ProgressReport" {
+  +void generate()
+  +String getSummary()
+}
+
+class "pontis::src::model::progress::completion_rules_engine.dart::CompletionRulesEngine" {
+  +bool isFlashcardClassComplete()
+  +bool isFillInBlankClassComplete()
+  +bool isPronunciationClassComplete()
+  +bool isLessonComplete()
+  +bool isModuleComplete()
+}
+
+class "pontis::src::model::progress::sync_queue_manager.dart::SyncQueueManager" {
+  -List<SyncQueueItem> _queue
+  +void enqueue()
+  +void flushQueue()
+  +List<SyncQueueItem> getPendingItems()
+}
+
+class "pontis::src::model::progress::user_progress_model.dart::UserProgressModel" {
+  -UserProgress? _userProgress
+  -CompletionRulesEngine _rulesEngine
+  -SyncQueueManager _syncQueueManager
+  +void loadProgress()
+  +void markClassComplete()
+  +void recordTestAttempt()
+  +double getOverallPercent()
+  +ModuleCompletion? getModuleProgress()
+  +void syncPendingProgress()
+  +UserProgress? getUserProgress()
+}
+
+"pontis::src::model::progress::user_progress_model.dart::UserProgressModel" o-- "pontis::src::contract::domain_contract.dart::UserProgress"
+"pontis::src::model::progress::user_progress_model.dart::UserProgressModel" o-- "pontis::src::model::progress::completion_rules_engine.dart::CompletionRulesEngine"
+"pontis::src::model::progress::user_progress_model.dart::UserProgressModel" o-- "pontis::src::model::progress::sync_queue_manager.dart::SyncQueueManager"
+"mvc_framework::src::abstract_model.dart::AbstractModel" <|-- "pontis::src::model::progress::user_progress_model.dart::UserProgressModel"
+
+
+@enduml

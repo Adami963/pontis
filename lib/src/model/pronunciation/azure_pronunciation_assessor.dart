@@ -2,7 +2,7 @@ import 'package:pontis/src/contract/domain_contract.dart';
 
 /// Pronunciation assessment service proxying requests through Supabase Edge Functions.
 class AzurePronunciationAssessor {
-  /// Supabase Edge Function proxy URL (never stores client Azure API keys).
+  /// Supabase Edge Function proxy URL (never stores client Azure Speech credentials).
   final String _edgeFunctionEndpoint;
 
   /// Creates an [AzurePronunciationAssessor] proxying through [_edgeFunctionEndpoint].
