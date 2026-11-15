@@ -1,0 +1,862 @@
+classDiagram
+%% =============================================================================
+%% Pontis Domain Model - SRS to UML Class Diagram (Step 1)
+%% =============================================================================
+
+namespace packages_mvc_framework {
+    class Model {
+        <<interface>>
+        +notifyChanged(ModelEvent event) void
+    }
+
+    class ModelListener {
+        <<interface>>
+        +modelChanged(ModelEvent event) void
+    }
+
+    class Controller {
+        <<interface>>
+        +setModel(Model model) void
+        +getModel() Model
+        +setView(View view) void
+        +getView() View
+    }
+
+    class View {
+        <<interface>>
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+    }
+
+    class ModelEvent {
+        +Object source
+        +String message
+        +dynamic payload
+        +toString() String
+    }
+
+    class AbstractModel {
+        <<abstract>>
+        -List~ModelListener~ _listeners
+        +addModelListener(ModelListener listener) void
+        +removeModelListener(ModelListener listener) void
+        +notifyChanged(ModelEvent event) void
+    }
+
+    class AbstractController {
+        <<abstract>>
+        -Model _model
+        -View _view
+        +setModel(Model model) void
+        +getModel() Model
+        +setView(View view) void
+        +getView() View
+        +operation(String action, dynamic parameter)* void
+    }
+}
+
+namespace pontis_exceptions {
+    class Exception {
+        <<interface>>
+    }
+    class CardSchedulingException {
+        +String message
+    }
+    class SlotOccupiedException {
+        +int slotIndex
+        +String message
+    }
+    class IncompleteSentenceException {
+        +int emptySlotsCount
+        +String message
+    }
+    class AudioHardwareException {
+        +String cause
+    }
+    class ModelInitializationException {
+        +String modelName
+        +String message
+    }
+    class PrerequisiteNotMetException {
+        +String moduleId
+        +String uncompletedItem
+    }
+    class AuthenticationFailedException {
+        +String reason
+    }
+    class SyncNetworkException {
+        +String endpoint
+        +String message
+    }
+}
+
+namespace pontis_model_curriculum {
+    class Language {
+        +String name
+        +String code
+        +getModules() List~Module~
+    }
+
+    class Module {
+        +String title
+        +int order
+        +getLessons() List~Lesson~
+        +getTest() Test
+    }
+
+    class Lesson {
+        +String title
+        +int order
+        +getClasses() List~StudyClass~
+    }
+
+    class StudyClass {
+        <<abstract>>
+        +String title
+        +int order
+        +String classType
+        +start()* void
+        +isComplete()* bool
+    }
+
+    class FlashcardClass {
+        +List~Flashcard~ cards
+        +rateCard(Flashcard card, Rating rating) void
+        +start() void
+        +isComplete() bool
+    }
+
+    class FillInBlankClass {
+        +List~FillInBlankExercise~ exercises
+        +submitAnswer(String answer) bool
+        +start() void
+        +isComplete() bool
+    }
+
+    class PronunciationClass {
+        +List~PronunciationExercise~ exercises
+        +recordAttempt() PronunciationResult
+        +start() void
+        +isComplete() bool
+    }
+}
+
+namespace pontis_model_flashcard {
+    class Rating {
+        <<enumeration>>
+        Again
+        Hard
+        Good
+        Easy
+    }
+
+    class Flashcard {
+        +String id
+        +String frontText
+        +String backText
+        +String audioUrl
+    }
+
+    class CardReview {
+        +String cardId
+        +DateTime reviewedAt
+        +Rating rating
+        +double stability
+        +double difficulty
+        +DateTime dueDate
+    }
+
+    class FSRSScheduler {
+        +schedule(CardReview review, Rating rating) CardReview
+        +getDueCards(String userId) List~Flashcard~
+    }
+
+    class FlashcardModel {
+        -FSRSScheduler _scheduler
+        -List~Flashcard~ _cards
+        -int _currentIndex
+        -bool _isFlipped
+        +loadCards(List~Flashcard~ cards) void
+        +flipCard() void
+        +rateCurrentCard(Rating rating) void
+        +shuffleCards() void
+        +getDueCards(String userId) List~Flashcard~
+        +getCurrentCard() Flashcard
+        +getRemainingCount() int
+        +isFlipped() bool
+    }
+}
+
+namespace pontis_model_fillinblank {
+    class Blank {
+        +int position
+        +String correctAnswer
+        +List~String~ acceptedAlternatives
+    }
+
+    class Sentence {
+        +String text
+        +String translation
+        +String languageCode
+    }
+
+    class WordTile {
+        +String id
+        +String text
+        +bool isDistractor
+    }
+
+    class AnswerChecker {
+        +normalize(String input) String
+        +compare(String input, Blank blank) bool
+    }
+
+    class FillInBlankExercise {
+        +String id
+        +String prompt
+        +String hint
+        +checkAnswer(String input) bool
+    }
+
+    class FillInBlankModel {
+        -FillInBlankExercise _exercise
+        -Map~int, WordTile~ _placedTiles
+        -List~WordTile~ _availableTiles
+        -AnswerChecker _answerChecker
+        -bool _isEvaluated
+        -bool _isCorrect
+        +loadExercise(FillInBlankExercise exercise) void
+        +placeTile(WordTile tile, int slotIndex) void
+        +removeTile(int slotIndex) void
+        +submit() bool
+        +reset() void
+        +isEvaluated() bool
+        +isCorrect() bool
+        +getPlacedTiles() Map~int, WordTile~
+        +getAvailableTiles() List~WordTile~
+    }
+}
+
+namespace pontis_model_pronunciation {
+    class PronunciationResult {
+        +double score
+        +String recognizedText
+        +String feedback
+        +bool passed
+    }
+
+    class SpeechRecognizer {
+        <<interface>>
+        +transcribe(Object audio) String
+    }
+
+    class VoskRecognizer {
+        -String _modelPath
+        +transcribe(Object audio) String
+    }
+
+    class WhisperRecognizer {
+        -String _modelPath
+        +transcribe(Object audio) String
+    }
+
+    class AzurePronunciationAssessor {
+        -String _edgeFunctionEndpoint
+        +assess(Object audio, String referenceText) PronunciationResult
+    }
+
+    class PronunciationExercise {
+        +String phrase
+        +String referenceAudioUrl
+        +evaluate(Object audio) PronunciationResult
+    }
+
+    class SpeechEvaluationModel {
+        -PronunciationExercise _currentExercise
+        -SpeechRecognizer _speechRecognizer
+        -AzurePronunciationAssessor _azureAssessor
+        -bool _isRecording
+        -PronunciationResult _lastResult
+        +loadExercise(PronunciationExercise exercise) void
+        +startRecording() void
+        +stopRecording() void
+        +evaluateSpeech(Object audio) PronunciationResult
+        +isRecording() bool
+        +getLastResult() PronunciationResult
+    }
+}
+
+namespace pontis_model_test {
+    class AnswerOption {
+        +String text
+        +bool isCorrect
+    }
+
+    class Question {
+        <<abstract>>
+        +String id
+        +String prompt
+        +List~AnswerOption~ options
+        +checkAnswer(AnswerOption option) bool
+    }
+
+    class ImageQuestion {
+        +String imageUrl
+    }
+
+    class SimulationQuestion {
+        +String scenarioText
+    }
+
+    class AudioQuestion {
+        +String audioUrl
+    }
+
+    class Test {
+        +String id
+        +String title
+        +int passingScore
+        +getQuestions() List~Question~
+    }
+
+    class TestAttempt {
+        +String id
+        +String testId
+        +String userId
+        +DateTime startedAt
+        +int score
+        +bool passed
+        +grade() int
+    }
+
+    class TestScoringModel {
+        -Test _currentTest
+        -TestAttempt _currentAttempt
+        -int _currentQuestionIndex
+        -AnswerOption _selectedOption
+        +startTest(Test test, String userId) void
+        +selectOption(AnswerOption option) void
+        +submitCurrentAnswer() bool
+        +nextQuestion() void
+        +finishTest() TestAttempt
+        +getScore() int
+        +getCurrentQuestion() Question
+        +getCurrentQuestionIndex() int
+    }
+}
+
+namespace pontis_model_auth {
+    class User {
+        +String id
+        +String email
+        +String displayName
+        +DateTime createdAt
+    }
+
+    class Session {
+        +String token
+        +DateTime expiresAt
+        +isValid() bool
+    }
+
+    class AuthService {
+        +signUp(String email, String password) User
+        +signIn(String email, String password) Session
+        +signOut() void
+        +resetPassword(String email) void
+    }
+
+    class AccountDeletionService {
+        +requestDeletion(String userId) void
+        +confirmDeletion(String userId) void
+        +deleteUserData(String userId) void
+    }
+
+    class AuthSessionModel {
+        -AuthService _authService
+        -AccountDeletionService _deletionService
+        -User _currentUser
+        -Session _currentSession
+        +signUp(String email, String password) User
+        +signIn(String email, String password) Session
+        +signOut() void
+        +resetPassword(String email) void
+        +requestAccountDeletion() void
+        +confirmAccountDeletion() void
+        +getCurrentUser() User
+        +getCurrentSession() Session
+        +isAuthenticated() bool
+    }
+}
+
+namespace pontis_model_onboarding {
+    class UserPreferences {
+        +String selectedLanguageCode
+        +String experienceLevel
+        +save() void
+    }
+
+    class OnboardingFlow {
+        +int currentStep
+        +next() void
+        +back() void
+        +complete() void
+    }
+
+    class OnboardingModel {
+        -OnboardingFlow _flow
+        -UserPreferences _preferences
+        +nextStep() void
+        +previousStep() void
+        +selectLanguage(code String) void
+        +setExperienceLevel(level String) void
+        +completeOnboarding() void
+        +getCurrentStep() int
+        +getPreferences() UserPreferences
+        +isCompleted() bool
+    }
+}
+
+namespace pontis_model_progress {
+    class ClassCompletion {
+        +String classId
+        +bool isComplete
+        +DateTime completedAt
+    }
+
+    class LessonCompletion {
+        +String lessonId
+        +bool isComplete
+    }
+
+    class TestResult {
+        +String testId
+        +int bestScore
+        +int attempts
+    }
+
+    class ModuleCompletion {
+        +String moduleId
+        +bool testPassed
+        +double percentComplete
+    }
+
+    class UserProgress {
+        +String userId
+        +getModuleProgress(String moduleId) ModuleCompletion
+        +getOverallPercent() double
+    }
+
+    class ProgressReport {
+        +generate(String userId) void
+        +getSummary() String
+    }
+
+    class CompletionRulesEngine {
+        +isFlashcardClassComplete(int ratingsCount, int totalCards) bool
+        +isFillInBlankClassComplete(int submittedCount, int totalExercises) bool
+        +isPronunciationClassComplete(int evaluatedCount, int totalPhrases) bool
+        +isLessonComplete(bool classesComplete) bool
+        +isModuleComplete(bool testPassed) bool
+    }
+
+    class ProgressRecord {
+        +String id
+        +String userId
+        +String entityId
+        +String entityType
+        +String status
+        +DateTime timestamp
+    }
+
+    class SyncQueueItem {
+        +String id
+        +ProgressRecord record
+        +DateTime createdAt
+        +int retryCount
+    }
+
+    class SyncQueueManager {
+        -List~SyncQueueItem~ _queue
+        +enqueue(SyncQueueItem item) void
+        +flushQueue() void
+        +getPendingItems() List~SyncQueueItem~
+    }
+
+    class UserProgressModel {
+        -UserProgress _userProgress
+        -CompletionRulesEngine _rulesEngine
+        -SyncQueueManager _syncQueueManager
+        +loadProgress(String userId) void
+        +markClassComplete(String classId) void
+        +recordTestAttempt(TestAttempt attempt) void
+        +getOverallPercent() double
+        +getModuleProgress(String moduleId) ModuleCompletion
+        +syncPendingProgress() void
+        +getUserProgress() UserProgress
+    }
+}
+
+namespace pontis_model_media {
+    class ContentSource {
+        <<enumeration>>
+        Tatoeba
+        MozillaCommonVoice
+        Wikimedia
+    }
+
+    class AudioClip {
+        +String url
+        +int durationSeconds
+    }
+
+    class ImageAsset {
+        +String url
+        +String altText
+    }
+
+    class Phrase {
+        +String id
+        +String text
+        +String translation
+        +String languageCode
+    }
+}
+
+namespace pontis_data {
+    class SupabaseClient {
+        +query(String table, Map~String, dynamic~ filters) List~dynamic~
+        +insert(String table, Map~String, dynamic~ data) void
+        +update(String table, String id, Map~String, dynamic~ data) void
+        +delete(String table, String id) void
+    }
+
+    class ContentRepository {
+        -SupabaseClient _client
+        +getLanguages() List~Language~
+        +getModules(String languageId) List~Module~
+        +getLessons(String moduleId) List~Lesson~
+    }
+
+    class ProgressRepository {
+        -SupabaseClient _client
+        +saveCompletion(String userId, String classId) void
+        +getProgress(String userId) UserProgress
+        +saveReview(CardReview review) void
+    }
+
+    class UserRepository {
+        -SupabaseClient _client
+        +getUser(String id) User
+        +savePreferences(UserPreferences prefs) void
+        +deleteUser(String id) void
+    }
+}
+
+namespace pontis_audio {
+    class Microphone {
+        <<hardware>>
+    }
+
+    class Speaker {
+        <<hardware>>
+    }
+
+    class AudioRecorder {
+        +startRecording() void
+        +stopRecording() Object
+        +hasMicPermission() bool
+    }
+
+    class AudioPlayer {
+        +play(String url) void
+        +pause() void
+        +stop() void
+    }
+
+    class SpeechService {
+        -AudioRecorder _recorder
+        -SpeechRecognizer _recognizer
+        +evaluate(Object audio, String phrase) PronunciationResult
+    }
+}
+
+namespace pontis_controller {
+    class FlashcardController {
+        +operation(String action, dynamic parameter) void
+    }
+    class FillInBlankController {
+        +operation(String action, dynamic parameter) void
+    }
+    class SpeechEvaluationController {
+        +operation(String action, dynamic parameter) void
+    }
+    class TestScoringController {
+        +operation(String action, dynamic parameter) void
+    }
+    class AuthSessionController {
+        +operation(String action, dynamic parameter) void
+    }
+    class UserProgressController {
+        +operation(String action, dynamic parameter) void
+    }
+    class OnboardingController {
+        +operation(String action, dynamic parameter) void
+    }
+}
+
+namespace pontis_view {
+    class FlashcardView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+    class FillInBlankView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+    class SpeechEvaluationView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+    class TestScoringView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+    class AuthSessionView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+    class UserProgressView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+    class OnboardingView {
+        -Controller _controller
+        -Model _model
+        +setController(Controller controller) void
+        +getController() Controller
+        +setModel(Model model) void
+        +getModel() Model
+        +modelChanged(ModelEvent event) void
+    }
+}
+
+namespace pontis_entrypoint {
+    class PontisAppMain {
+        +main(List~String~ args)$ void
+    }
+}
+
+%% --- Relationships ---
+
+AbstractModel ..|> Model
+AbstractController ..|> Controller
+AbstractModel o-- "0..*" ModelListener : listeners
+AbstractController o-- "0..1" Model : _model
+AbstractController o-- "0..1" View : _view
+
+Exception <|.. CardSchedulingException
+Exception <|.. SlotOccupiedException
+Exception <|.. IncompleteSentenceException
+Exception <|.. AudioHardwareException
+Exception <|.. ModelInitializationException
+Exception <|.. PrerequisiteNotMetException
+Exception <|.. AuthenticationFailedException
+Exception <|.. SyncNetworkException
+
+Language "1" *-- "3" Module : contains
+Module "1" *-- "1..*" Lesson : contains
+Module "1" *-- "1" Test : ends with
+Lesson "1" *-- "1..*" StudyClass : contains
+
+StudyClass <|-- FlashcardClass
+StudyClass <|-- FillInBlankClass
+StudyClass <|-- PronunciationClass
+
+FlashcardClass o-- "1..*" Flashcard : cards
+FillInBlankClass o-- "1..*" FillInBlankExercise : exercises
+PronunciationClass o-- "1..*" PronunciationExercise : exercises
+
+FlashcardModel --|> AbstractModel
+FlashcardModel --> "1" FSRSScheduler : uses
+FlashcardModel o-- "0..*" Flashcard : cards
+FSRSScheduler ..> Flashcard : schedules
+FSRSScheduler ..> CardReview : creates
+Flashcard "1" --> "0..*" CardReview : has reviews
+CardReview --> "1" Rating : rated with
+
+FillInBlankModel --|> AbstractModel
+FillInBlankModel --> "0..1" FillInBlankExercise : current
+FillInBlankModel o-- "0..*" WordTile : tiles
+FillInBlankModel --> "1" AnswerChecker : validates with
+FillInBlankExercise --> "1" Sentence : uses
+FillInBlankExercise ..> AnswerChecker : validates with
+Sentence "1" *-- "1..*" Blank : contains
+
+SpeechEvaluationModel --|> AbstractModel
+SpeechEvaluationModel --> "0..1" PronunciationExercise : current
+SpeechEvaluationModel --> "1" SpeechRecognizer : uses
+SpeechEvaluationModel --> "1" AzurePronunciationAssessor : uses
+PronunciationExercise --> "1" SpeechRecognizer : uses
+PronunciationExercise ..> PronunciationResult : produces
+PronunciationExercise ..> AzurePronunciationAssessor : scores with
+SpeechRecognizer <|.. VoskRecognizer
+SpeechRecognizer <|.. WhisperRecognizer
+AzurePronunciationAssessor ..> PronunciationResult : returns
+
+TestScoringModel --|> AbstractModel
+TestScoringModel --> "0..1" Test : current test
+TestScoringModel --> "0..1" TestAttempt : current attempt
+TestAttempt "0..*" --> "1" Test : attempts
+Test "1" *-- "1..*" Question : contains
+Question "1" *-- "2..*" AnswerOption : offers
+Question <|-- ImageQuestion
+Question <|-- SimulationQuestion
+Question <|-- AudioQuestion
+
+AuthSessionModel --|> AbstractModel
+AuthSessionModel --> "1" AuthService : delegates to
+AuthSessionModel --> "1" AccountDeletionService : delegates to
+AuthSessionModel o-- "0..1" User : _currentUser
+AuthSessionModel o-- "0..1" Session : _currentSession
+AuthService ..> User : creates
+AuthService ..> Session : manages
+User "1" --> "0..*" Session : has
+AccountDeletionService ..> User : deletes
+AccountDeletionService ..> UserProgress : removes
+AccountDeletionService ..> CardReview : removes
+AccountDeletionService ..> TestAttempt : removes
+AccountDeletionService ..> AuthService : ends session via
+
+OnboardingModel --|> AbstractModel
+OnboardingModel --> "1" OnboardingFlow : controls
+OnboardingModel --> "1" UserPreferences : updates
+OnboardingFlow --> "1" UserPreferences : collects
+User "1" *-- "1" UserPreferences : has
+UserPreferences --> "1" Language : selects
+
+UserProgressModel --|> AbstractModel
+UserProgressModel --> "0..1" UserProgress : tracks
+UserProgressModel --> "1" CompletionRulesEngine : checks with
+UserProgressModel --> "1" SyncQueueManager : queues via
+ProgressReport ..> UserProgress : reads
+UserProgress "1" *-- "0..*" ModuleCompletion : module completions
+ModuleCompletion "1" *-- "0..*" LessonCompletion : lesson completions
+ModuleCompletion "1" --> "0..1" TestResult : test result
+LessonCompletion "1" *-- "0..*" ClassCompletion : class completions
+SyncQueueManager "1" *-- "0..*" SyncQueueItem : manages
+SyncQueueItem "1" *-- "1" ProgressRecord : holds
+
+Phrase "1" o-- "0..*" Sentence : example uses
+Phrase "1" o-- "0..*" AudioClip : pronounced by
+Phrase "1" o-- "0..*" ImageAsset : illustrated by
+AudioClip --> "1" ContentSource : source
+ImageAsset --> "1" ContentSource : source
+Sentence --> "1" ContentSource : source
+
+ContentRepository --> "1" SupabaseClient : uses
+ProgressRepository --> "1" SupabaseClient : uses
+UserRepository --> "1" SupabaseClient : uses
+ContentRepository ..> Language : fetches
+ProgressRepository ..> UserProgress : loads
+UserRepository ..> User : manages
+
+SpeechService --> "1" AudioRecorder : receives audio from
+SpeechService --> "1" SpeechRecognizer : delegates to
+AudioRecorder --> "1" Microphone : captures from
+AudioPlayer --> "1" Speaker : outputs to
+
+AbstractController <|-- FlashcardController
+AbstractController <|-- FillInBlankController
+AbstractController <|-- SpeechEvaluationController
+AbstractController <|-- TestScoringController
+AbstractController <|-- AuthSessionController
+AbstractController <|-- UserProgressController
+AbstractController <|-- OnboardingController
+
+View <|.. FlashcardView
+ModelListener <|.. FlashcardView
+View <|.. FillInBlankView
+ModelListener <|.. FillInBlankView
+View <|.. SpeechEvaluationView
+ModelListener <|.. SpeechEvaluationView
+View <|.. TestScoringView
+ModelListener <|.. TestScoringView
+View <|.. AuthSessionView
+ModelListener <|.. AuthSessionView
+View <|.. UserProgressView
+ModelListener <|.. UserProgressView
+View <|.. OnboardingView
+ModelListener <|.. OnboardingView
+
+PontisAppMain ..> FlashcardModel : 1. instantiates
+PontisAppMain ..> FlashcardController : 2. wires
+PontisAppMain ..> FlashcardView : 3. registers listener
+PontisAppMain ..> FillInBlankModel : instantiates
+PontisAppMain ..> FillInBlankController : wires
+PontisAppMain ..> FillInBlankView : registers
+PontisAppMain ..> SpeechEvaluationModel : instantiates
+PontisAppMain ..> SpeechEvaluationController : wires
+PontisAppMain ..> SpeechEvaluationView : registers
+PontisAppMain ..> TestScoringModel : instantiates
+PontisAppMain ..> TestScoringController : wires
+PontisAppMain ..> TestScoringView : registers
+PontisAppMain ..> AuthSessionModel : instantiates
+PontisAppMain ..> AuthSessionController : wires
+PontisAppMain ..> AuthSessionView : registers
+PontisAppMain ..> OnboardingModel : instantiates
+PontisAppMain ..> OnboardingController : wires
+PontisAppMain ..> OnboardingView : registers
+PontisAppMain ..> UserProgressModel : instantiates
+PontisAppMain ..> UserProgressController : wires
+PontisAppMain ..> UserProgressView : registers
+
+FSRSScheduler ..> CardSchedulingException : throws
+FlashcardModel ..> CardSchedulingException : throws
+FillInBlankModel ..> SlotOccupiedException : throws
+FillInBlankModel ..> IncompleteSentenceException : throws
+AudioRecorder ..> AudioHardwareException : throws
+SpeechEvaluationModel ..> AudioHardwareException : throws
+SpeechEvaluationModel ..> ModelInitializationException : throws
+SpeechRecognizer ..> ModelInitializationException : throws
+VoskRecognizer ..> ModelInitializationException : throws
+WhisperRecognizer ..> ModelInitializationException : throws
+TestScoringModel ..> PrerequisiteNotMetException : throws
+AuthService ..> AuthenticationFailedException : throws
+AuthSessionModel ..> AuthenticationFailedException : throws
+SyncQueueManager ..> SyncNetworkException : throws
+UserProgressModel ..> SyncNetworkException : throws
+
+note for PontisAppMain "John Hunt MVC Startup Wiring Sequence: 1. Instantiate pure Dart Model -> 2. Instantiate Controller -> 3. Inject Model into Controller -> 4. Instantiate View (ModelListener) -> 5. Inject Controller & Model into View -> 6. Register View on Model"

@@ -1,0 +1,1037 @@
+@startuml
+title Pontis Domain Model - SRS to UML Class Diagram (Course Process Step 1)
+skinparam classAttributeIconSize 0
+skinparam wrapWidth 350
+skinparam shadowing false
+skinparam monochrome false
+skinparam packageStyle rectangle
+
+set namespaceSeparator ::
+
+' ==============================================================================
+' PACKAGES::MVC_FRAMEWORK
+' Authoritative reference: packages/mvc_framework/lib/ (Phase 1 Pure Dart MVC)
+' ==============================================================================
+package packages::mvc_framework {
+  interface Model <<interface>> {
+    + notifyChanged(event: ModelEvent): void
+  }
+
+  interface ModelListener <<interface>> {
+    + modelChanged(event: ModelEvent): void
+  }
+
+  interface Controller <<interface>> {
+    + setModel(model: Model?): void
+    + getModel(): Model?
+    + setView(view: View?): void
+    + getView(): View?
+  }
+
+  interface View <<interface>> {
+    + setController(controller: Controller?): void
+    + getController(): Controller?
+    + setModel(model: Model?): void
+    + getModel(): Model?
+  }
+
+  class ModelEvent {
+    + source: Object
+    + message: String
+    + payload: dynamic
+    + ModelEvent(source: Object, message: String = '', payload: dynamic = null)
+    + toString(): String
+  }
+
+  abstract class AbstractModel {
+    - _listeners: List<ModelListener>
+    + addModelListener(listener: ModelListener): void
+    + removeModelListener(listener: ModelListener): void
+    + notifyChanged(event: ModelEvent): void
+  }
+
+  abstract class AbstractController {
+    - _model: Model?
+    - _view: View?
+    + setModel(model: Model?): void
+    + getModel(): Model?
+    + setView(view: View?): void
+    + getView(): View?
+    + {abstract} operation(action: String, parameter: dynamic = null): void
+  }
+
+  packages::mvc_framework::Model <|.. packages::mvc_framework::AbstractModel
+  packages::mvc_framework::Controller <|.. packages::mvc_framework::AbstractController
+  packages::mvc_framework::AbstractModel o-- "0..*" packages::mvc_framework::ModelListener : listeners
+  packages::mvc_framework::AbstractController o-- "0..1" packages::mvc_framework::Model : _model
+  packages::mvc_framework::AbstractController o-- "0..1" packages::mvc_framework::View : _view
+}
+
+' ==============================================================================
+' PONTIS::EXCEPTIONS
+' Explicit Domain Exceptions conforming to AGENTS.md §7
+' ==============================================================================
+package pontis::exceptions {
+  interface Exception <<interface>>
+
+  class CardSchedulingException {
+    + message: String
+    + CardSchedulingException(message: String)
+  }
+
+  class SlotOccupiedException {
+    + slotIndex: int
+    + message: String
+    + SlotOccupiedException(slotIndex: int, message: String)
+  }
+
+  class IncompleteSentenceException {
+    + emptySlotsCount: int
+    + message: String
+    + IncompleteSentenceException(emptySlotsCount: int, message: String)
+  }
+
+  class AudioHardwareException {
+    + cause: String
+    + AudioHardwareException(cause: String)
+  }
+
+  class ModelInitializationException {
+    + modelName: String
+    + message: String
+    + ModelInitializationException(modelName: String, message: String)
+  }
+
+  class PrerequisiteNotMetException {
+    + moduleId: String
+    + uncompletedItem: String
+    + PrerequisiteNotMetException(moduleId: String, uncompletedItem: String)
+  }
+
+  class AuthenticationFailedException {
+    + reason: String
+    + AuthenticationFailedException(reason: String)
+  }
+
+  class SyncNetworkException {
+    + endpoint: String
+    + message: String
+    + SyncNetworkException(endpoint: String, message: String)
+  }
+
+  pontis::exceptions::Exception <|.. pontis::exceptions::CardSchedulingException
+  pontis::exceptions::Exception <|.. pontis::exceptions::SlotOccupiedException
+  pontis::exceptions::Exception <|.. pontis::exceptions::IncompleteSentenceException
+  pontis::exceptions::Exception <|.. pontis::exceptions::AudioHardwareException
+  pontis::exceptions::Exception <|.. pontis::exceptions::ModelInitializationException
+  pontis::exceptions::Exception <|.. pontis::exceptions::PrerequisiteNotMetException
+  pontis::exceptions::Exception <|.. pontis::exceptions::AuthenticationFailedException
+  pontis::exceptions::Exception <|.. pontis::exceptions::SyncNetworkException
+}
+
+' ==============================================================================
+' PONTIS::MODEL::CURRICULUM
+' Authoritative reference: Diagrams 1 & 2 + SRS 3.2 Content Structure
+' ==============================================================================
+package pontis::model::curriculum {
+  class Language {
+    + name: String
+    + code: String
+    + Language(name: String, code: String)
+    + getModules(): List<Module>
+  }
+
+  class Module {
+    + title: String
+    + order: int
+    + Module(title: String, order: int)
+    + getLessons(): List<Lesson>
+    + getTest(): pontis::model::test::Test
+  }
+
+  class Lesson {
+    + title: String
+    + order: int
+    + Lesson(title: String, order: int)
+    + getClasses(): List<StudyClass>
+  }
+
+  abstract class StudyClass {
+    + title: String
+    + order: int
+    + classType: String
+    + StudyClass(title: String, order: int, classType: String)
+    + {abstract} start(): void
+    + {abstract} isComplete(): bool
+  }
+
+  class FlashcardClass {
+    + cards: List<pontis::model::flashcard::Flashcard>
+    + FlashcardClass(title: String, order: int, cards: List<pontis::model::flashcard::Flashcard>)
+    + rateCard(card: pontis::model::flashcard::Flashcard, rating: pontis::model::flashcard::Rating): void
+    + start(): void
+    + isComplete(): bool
+  }
+
+  class FillInBlankClass {
+    + exercises: List<pontis::model::fillinblank::FillInBlankExercise>
+    + FillInBlankClass(title: String, order: int, exercises: List<pontis::model::fillinblank::FillInBlankExercise>)
+    + submitAnswer(answer: String): bool
+    + start(): void
+    + isComplete(): bool
+  }
+
+  class PronunciationClass {
+    + exercises: List<pontis::model::pronunciation::PronunciationExercise>
+    + PronunciationClass(title: String, order: int, exercises: List<pontis::model::pronunciation::PronunciationExercise>)
+    + recordAttempt(): pontis::model::pronunciation::PronunciationResult
+    + start(): void
+    + isComplete(): bool
+  }
+
+  pontis::model::curriculum::Language "1" *-- "3" pontis::model::curriculum::Module : contains
+  pontis::model::curriculum::Module "1" *-- "1..*" pontis::model::curriculum::Lesson : contains
+  pontis::model::curriculum::Module "1" *-- "1" pontis::model::test::Test : ends with
+  pontis::model::curriculum::Lesson "1" *-- "1..*" pontis::model::curriculum::StudyClass : contains
+
+  pontis::model::curriculum::StudyClass <|-- pontis::model::curriculum::FlashcardClass
+  pontis::model::curriculum::StudyClass <|-- pontis::model::curriculum::FillInBlankClass
+  pontis::model::curriculum::StudyClass <|-- pontis::model::curriculum::PronunciationClass
+
+  pontis::model::curriculum::FlashcardClass o-- "1..*" pontis::model::flashcard::Flashcard : cards
+  pontis::model::curriculum::FillInBlankClass o-- "1..*" pontis::model::fillinblank::FillInBlankExercise : exercises
+  pontis::model::curriculum::PronunciationClass o-- "1..*" pontis::model::pronunciation::PronunciationExercise : exercises
+}
+
+' ==============================================================================
+' PONTIS::MODEL::FLASHCARD
+' Authoritative reference: Diagram 3 + SRS 3.2.1 (FSRS Spaced Repetition)
+' ==============================================================================
+package pontis::model::flashcard {
+  enum Rating <<enumeration>> {
+    Again
+    Hard
+    Good
+    Easy
+  }
+
+  class Flashcard {
+    + id: String
+    + frontText: String
+    + backText: String
+    + audioUrl: String
+    + Flashcard(id: String, frontText: String, backText: String, audioUrl: String)
+  }
+
+  class CardReview {
+    + cardId: String
+    + reviewedAt: DateTime
+    + rating: Rating
+    + stability: double
+    + difficulty: double
+    + dueDate: DateTime
+    + CardReview(cardId: String, reviewedAt: DateTime, rating: Rating, stability: double, difficulty: double, dueDate: DateTime)
+  }
+
+  class FSRSScheduler {
+    + FSRSScheduler()
+    + schedule(review: CardReview, rating: Rating): CardReview <<throws CardSchedulingException>>
+    + getDueCards(userId: String): List<Flashcard>
+  }
+
+  class FlashcardModel {
+    - _scheduler: FSRSScheduler
+    - _cards: List<Flashcard>
+    - _currentIndex: int
+    - _isFlipped: bool
+    + FlashcardModel(scheduler: FSRSScheduler)
+    + loadCards(cards: List<Flashcard>): void
+    + flipCard(): void
+    + rateCurrentCard(rating: Rating): void <<throws CardSchedulingException>>
+    + shuffleCards(): void
+    + getDueCards(userId: String): List<Flashcard>
+    + getCurrentCard(): Flashcard?
+    + getRemainingCount(): int
+    + isFlipped(): bool
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::flashcard::FlashcardModel
+  pontis::model::flashcard::FlashcardModel --> "1" pontis::model::flashcard::FSRSScheduler : uses
+  pontis::model::flashcard::FlashcardModel o-- "0..*" pontis::model::flashcard::Flashcard : cards
+  pontis::model::flashcard::FSRSScheduler ..> pontis::model::flashcard::Flashcard : schedules
+  pontis::model::flashcard::FSRSScheduler ..> pontis::model::flashcard::CardReview : creates
+  pontis::model::flashcard::Flashcard "1" --> "0..*" pontis::model::flashcard::CardReview : has reviews
+  pontis::model::flashcard::CardReview --> "1" pontis::model::flashcard::Rating : rated with
+
+  pontis::model::flashcard::FSRSScheduler ..> pontis::exceptions::CardSchedulingException : <<throws>>
+  pontis::model::flashcard::FlashcardModel ..> pontis::exceptions::CardSchedulingException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::MODEL::FILLINBLANK
+' Authoritative reference: Diagram 4 + SRS 3.2.2 (Fill-in-the-Blank Sentence Exercises)
+' ==============================================================================
+package pontis::model::fillinblank {
+  class Blank {
+    + position: int
+    + correctAnswer: String
+    + acceptedAlternatives: List<String>
+    + Blank(position: int, correctAnswer: String, acceptedAlternatives: List<String>)
+  }
+
+  class Sentence {
+    + text: String
+    + translation: String
+    + languageCode: String
+    + Sentence(text: String, translation: String, languageCode: String)
+  }
+
+  class WordTile {
+    + id: String
+    + text: String
+    + isDistractor: bool
+    + WordTile(id: String, text: String, isDistractor: bool)
+  }
+
+  class AnswerChecker {
+    + AnswerChecker()
+    + normalize(input: String): String
+    + compare(input: String, blank: Blank): bool
+  }
+
+  class FillInBlankExercise {
+    + id: String
+    + prompt: String
+    + hint: String
+    + FillInBlankExercise(id: String, prompt: String, hint: String, sentence: Sentence)
+    + checkAnswer(input: String): bool
+  }
+
+  class FillInBlankModel {
+    - _exercise: FillInBlankExercise?
+    - _placedTiles: Map<int, WordTile>
+    - _availableTiles: List<WordTile>
+    - _answerChecker: AnswerChecker
+    - _isEvaluated: bool
+    - _isCorrect: bool
+    + FillInBlankModel(answerChecker: AnswerChecker)
+    + loadExercise(exercise: FillInBlankExercise): void
+    + placeTile(tile: WordTile, slotIndex: int): void <<throws SlotOccupiedException>>
+    + removeTile(slotIndex: int): void
+    + submit(): bool <<throws IncompleteSentenceException>>
+    + reset(): void
+    + isEvaluated(): bool
+    + isCorrect(): bool
+    + getPlacedTiles(): Map<int, WordTile>
+    + getAvailableTiles(): List<WordTile>
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::fillinblank::FillInBlankModel
+  pontis::model::fillinblank::FillInBlankModel --> "0..1" pontis::model::fillinblank::FillInBlankExercise : current
+  pontis::model::fillinblank::FillInBlankModel o-- "0..*" pontis::model::fillinblank::WordTile : tiles
+  pontis::model::fillinblank::FillInBlankModel --> "1" pontis::model::fillinblank::AnswerChecker : validates with
+  pontis::model::fillinblank::FillInBlankExercise --> "1" pontis::model::fillinblank::Sentence : uses
+  pontis::model::fillinblank::FillInBlankExercise ..> pontis::model::fillinblank::AnswerChecker : validates with
+  pontis::model::fillinblank::Sentence "1" *-- "1..*" pontis::model::fillinblank::Blank : contains
+
+  pontis::model::fillinblank::FillInBlankModel ..> pontis::exceptions::SlotOccupiedException : <<throws>>
+  pontis::model::fillinblank::FillInBlankModel ..> pontis::exceptions::IncompleteSentenceException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::MODEL::PRONUNCIATION
+' Authoritative reference: Diagram 5 + SRS 3.2.3 & 3.5.1 (Speech Recognition)
+' ==============================================================================
+package pontis::model::pronunciation {
+  class PronunciationResult {
+    + score: double
+    + recognizedText: String
+    + feedback: String
+    + passed: bool
+    + PronunciationResult(score: double, recognizedText: String, feedback: String, passed: bool)
+  }
+
+  interface SpeechRecognizer <<interface>> {
+    + transcribe(audio: Object): String <<throws ModelInitializationException>>
+  }
+
+  class VoskRecognizer {
+    - _modelPath: String
+    + VoskRecognizer(modelPath: String)
+    + transcribe(audio: Object): String <<throws ModelInitializationException>>
+  }
+
+  class WhisperRecognizer {
+    - _modelPath: String
+    + WhisperRecognizer(modelPath: String)
+    + transcribe(audio: Object): String <<throws ModelInitializationException>>
+  }
+
+  class AzurePronunciationAssessor {
+    - _edgeFunctionEndpoint: String
+    + AzurePronunciationAssessor(edgeFunctionEndpoint: String)
+    + assess(audio: Object, referenceText: String): PronunciationResult
+  }
+
+  class PronunciationExercise {
+    + phrase: String
+    + referenceAudioUrl: String
+    + PronunciationExercise(phrase: String, referenceAudioUrl: String)
+    + evaluate(audio: Object): PronunciationResult
+  }
+
+  class SpeechEvaluationModel {
+    - _currentExercise: PronunciationExercise?
+    - _speechRecognizer: SpeechRecognizer
+    - _azureAssessor: AzurePronunciationAssessor
+    - _isRecording: bool
+    - _lastResult: PronunciationResult?
+    + SpeechEvaluationModel(speechRecognizer: SpeechRecognizer, azureAssessor: AzurePronunciationAssessor)
+    + loadExercise(exercise: PronunciationExercise): void
+    + startRecording(): void <<throws AudioHardwareException>>
+    + stopRecording(): void
+    + evaluateSpeech(audio: Object): PronunciationResult <<throws ModelInitializationException>>
+    + isRecording(): bool
+    + getLastResult(): PronunciationResult?
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::pronunciation::SpeechEvaluationModel
+  pontis::model::pronunciation::SpeechEvaluationModel --> "0..1" pontis::model::pronunciation::PronunciationExercise : current
+  pontis::model::pronunciation::SpeechEvaluationModel --> "1" pontis::model::pronunciation::SpeechRecognizer : uses
+  pontis::model::pronunciation::SpeechEvaluationModel --> "1" pontis::model::pronunciation::AzurePronunciationAssessor : uses
+  pontis::model::pronunciation::PronunciationExercise --> "1" pontis::model::pronunciation::SpeechRecognizer : uses
+  pontis::model::pronunciation::PronunciationExercise ..> pontis::model::pronunciation::PronunciationResult : produces
+  pontis::model::pronunciation::PronunciationExercise ..> pontis::model::pronunciation::AzurePronunciationAssessor : scores with
+  pontis::model::pronunciation::SpeechRecognizer <|.. pontis::model::pronunciation::VoskRecognizer
+  pontis::model::pronunciation::SpeechRecognizer <|.. pontis::model::pronunciation::WhisperRecognizer
+  pontis::model::pronunciation::AzurePronunciationAssessor ..> pontis::model::pronunciation::PronunciationResult : returns
+
+  pontis::model::pronunciation::SpeechEvaluationModel ..> pontis::exceptions::AudioHardwareException : <<throws>>
+  pontis::model::pronunciation::SpeechEvaluationModel ..> pontis::exceptions::ModelInitializationException : <<throws>>
+  pontis::model::pronunciation::SpeechRecognizer ..> pontis::exceptions::ModelInitializationException : <<throws>>
+  pontis::model::pronunciation::VoskRecognizer ..> pontis::exceptions::ModelInitializationException : <<throws>>
+  pontis::model::pronunciation::WhisperRecognizer ..> pontis::exceptions::ModelInitializationException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::MODEL::TEST
+' Authoritative reference: Diagram 6 + SRS 3.2.4 (Module Tests & Question Hierarchy)
+' ==============================================================================
+package pontis::model::test {
+  class AnswerOption {
+    + text: String
+    + isCorrect: bool
+    + AnswerOption(text: String, isCorrect: bool)
+  }
+
+  abstract class Question {
+    + id: String
+    + prompt: String
+    + options: List<AnswerOption>
+    + Question(id: String, prompt: String, options: List<AnswerOption>)
+    + checkAnswer(option: AnswerOption): bool
+  }
+
+  class ImageQuestion {
+    + imageUrl: String
+    + ImageQuestion(id: String, prompt: String, options: List<AnswerOption>, imageUrl: String)
+  }
+
+  class SimulationQuestion {
+    + scenarioText: String
+    + SimulationQuestion(id: String, prompt: String, options: List<AnswerOption>, scenarioText: String)
+  }
+
+  class AudioQuestion {
+    + audioUrl: String
+    + AudioQuestion(id: String, prompt: String, options: List<AnswerOption>, audioUrl: String)
+  }
+
+  class Test {
+    + id: String
+    + title: String
+    + passingScore: int
+    + Test(id: String, title: String, passingScore: int, questions: List<Question>)
+    + getQuestions(): List<Question>
+  }
+
+  class TestAttempt {
+    + id: String
+    + testId: String
+    + userId: String
+    + startedAt: DateTime
+    + score: int
+    + passed: bool
+    + TestAttempt(id: String, testId: String, userId: String, startedAt: DateTime, score: int, passed: bool)
+    + grade(): int
+  }
+
+  class TestScoringModel {
+    - _currentTest: Test?
+    - _currentAttempt: TestAttempt?
+    - _currentQuestionIndex: int
+    - _selectedOption: AnswerOption?
+    + TestScoringModel()
+    + startTest(test: Test, userId: String): void <<throws PrerequisiteNotMetException>>
+    + selectOption(option: AnswerOption): void
+    + submitCurrentAnswer(): bool
+    + nextQuestion(): void
+    + finishTest(): TestAttempt
+    + getScore(): int
+    + getCurrentQuestion(): Question?
+    + getCurrentQuestionIndex(): int
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::test::TestScoringModel
+  pontis::model::test::TestScoringModel --> "0..1" pontis::model::test::Test : current test
+  pontis::model::test::TestScoringModel --> "0..1" pontis::model::test::TestAttempt : current attempt
+  pontis::model::test::TestAttempt "0..*" --> "1" pontis::model::test::Test : attempts
+  pontis::model::test::Test "1" *-- "1..*" pontis::model::test::Question : contains
+  pontis::model::test::Question "1" *-- "2..*" pontis::model::test::AnswerOption : offers
+
+  pontis::model::test::Question <|-- pontis::model::test::ImageQuestion
+  pontis::model::test::Question <|-- pontis::model::test::SimulationQuestion
+  pontis::model::test::Question <|-- pontis::model::test::AudioQuestion
+
+  pontis::model::test::TestScoringModel ..> pontis::exceptions::PrerequisiteNotMetException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::MODEL::AUTH
+' Authoritative reference: Diagrams 7 & 8 + SRS 3.2.5 (Account & Authentication)
+' ==============================================================================
+package pontis::model::auth {
+  class User {
+    + id: String
+    + email: String
+    + displayName: String
+    + createdAt: DateTime
+    + User(id: String, email: String, displayName: String, createdAt: DateTime)
+  }
+
+  class Session {
+    + token: String
+    + expiresAt: DateTime
+    + Session(token: String, expiresAt: DateTime)
+    + isValid(): bool
+  }
+
+  class AuthService {
+    + AuthService()
+    + signUp(email: String, password: String): User
+    + signIn(email: String, password: String): Session <<throws AuthenticationFailedException>>
+    + signOut(): void
+    + resetPassword(email: String): void
+  }
+
+  class AccountDeletionService {
+    + AccountDeletionService()
+    + requestDeletion(userId: String): void
+    + confirmDeletion(userId: String): void
+    + deleteUserData(userId: String): void
+  }
+
+  class AuthSessionModel {
+    - _authService: AuthService
+    - _deletionService: AccountDeletionService
+    - _currentUser: User?
+    - _currentSession: Session?
+    + AuthSessionModel(authService: AuthService, deletionService: AccountDeletionService)
+    + signUp(email: String, password: String): User
+    + signIn(email: String, password: String): Session <<throws AuthenticationFailedException>>
+    + signOut(): void
+    + resetPassword(email: String): void
+    + requestAccountDeletion(): void
+    + confirmAccountDeletion(): void
+    + getCurrentUser(): User?
+    + getCurrentSession(): Session?
+    + isAuthenticated(): bool
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::auth::AuthSessionModel
+  pontis::model::auth::AuthSessionModel --> "1" pontis::model::auth::AuthService : delegates to
+  pontis::model::auth::AuthSessionModel --> "1" pontis::model::auth::AccountDeletionService : delegates to
+  pontis::model::auth::AuthSessionModel o-- "0..1" pontis::model::auth::User : _currentUser
+  pontis::model::auth::AuthSessionModel o-- "0..1" pontis::model::auth::Session : _currentSession
+  pontis::model::auth::AuthService ..> pontis::model::auth::User : creates
+  pontis::model::auth::AuthService ..> pontis::model::auth::Session : manages
+  pontis::model::auth::User "1" --> "0..*" pontis::model::auth::Session : has
+  pontis::model::auth::AccountDeletionService ..> pontis::model::auth::User : deletes
+  pontis::model::auth::AccountDeletionService ..> pontis::model::progress::UserProgress : removes
+  pontis::model::auth::AccountDeletionService ..> pontis::model::flashcard::CardReview : removes
+  pontis::model::auth::AccountDeletionService ..> pontis::model::test::TestAttempt : removes
+  pontis::model::auth::AccountDeletionService ..> pontis::model::auth::AuthService : ends session via
+
+  pontis::model::auth::AuthService ..> pontis::exceptions::AuthenticationFailedException : <<throws>>
+  pontis::model::auth::AuthSessionModel ..> pontis::exceptions::AuthenticationFailedException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::MODEL::ONBOARDING
+' Authoritative reference: Diagram 9 + SRS 3.2.5 (User Preferences & Onboarding)
+' ==============================================================================
+package pontis::model::onboarding {
+  class UserPreferences {
+    + selectedLanguageCode: String
+    + experienceLevel: String
+    + UserPreferences(selectedLanguageCode: String, experienceLevel: String)
+    + save(): void
+  }
+
+  class OnboardingFlow {
+    + currentStep: int
+    + OnboardingFlow(currentStep: int)
+    + next(): void
+    + back(): void
+    + complete(): void
+  }
+
+  class OnboardingModel {
+    - _flow: OnboardingFlow
+    - _preferences: UserPreferences
+    + OnboardingModel(flow: OnboardingFlow, preferences: UserPreferences)
+    + nextStep(): void
+    + previousStep(): void
+    + selectLanguage(code: String): void
+    + setExperienceLevel(level: String): void
+    + completeOnboarding(): void
+    + getCurrentStep(): int
+    + getPreferences(): UserPreferences
+    + isCompleted(): bool
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::onboarding::OnboardingModel
+  pontis::model::onboarding::OnboardingModel --> "1" pontis::model::onboarding::OnboardingFlow : controls
+  pontis::model::onboarding::OnboardingModel --> "1" pontis::model::onboarding::UserPreferences : updates
+  pontis::model::onboarding::OnboardingFlow --> "1" pontis::model::onboarding::UserPreferences : collects
+  pontis::model::auth::User "1" *-- "1" pontis::model::onboarding::UserPreferences : has
+  pontis::model::onboarding::UserPreferences --> "1" pontis::model::curriculum::Language : selects
+}
+
+' ==============================================================================
+' PONTIS::MODEL::PROGRESS
+' Authoritative reference: Diagram 10 + SRS 3.2.6 & 3.4.4 (Progress & Offline Sync)
+' ==============================================================================
+package pontis::model::progress {
+  class ClassCompletion {
+    + classId: String
+    + isComplete: bool
+    + completedAt: DateTime
+    + ClassCompletion(classId: String, isComplete: bool, completedAt: DateTime)
+  }
+
+  class LessonCompletion {
+    + lessonId: String
+    + isComplete: bool
+    + LessonCompletion(lessonId: String, isComplete: bool, classes: List<ClassCompletion>)
+  }
+
+  class TestResult {
+    + testId: String
+    + bestScore: int
+    + attempts: int
+    + TestResult(testId: String, bestScore: int, attempts: int)
+  }
+
+  class ModuleCompletion {
+    + moduleId: String
+    + testPassed: bool
+    + percentComplete: double
+    + ModuleCompletion(moduleId: String, testPassed: bool, percentComplete: double, lessons: List<LessonCompletion>, testResult: TestResult?)
+  }
+
+  class UserProgress {
+    + userId: String
+    + UserProgress(userId: String, moduleCompletions: List<ModuleCompletion>)
+    + getModuleProgress(moduleId: String): ModuleCompletion?
+    + getOverallPercent(): double
+  }
+
+  class ProgressReport {
+    + ProgressReport()
+    + generate(userId: String): void
+    + getSummary(): String
+  }
+
+  class CompletionRulesEngine {
+    + CompletionRulesEngine()
+    + isFlashcardClassComplete(ratingsCount: int, totalCards: int): bool
+    + isFillInBlankClassComplete(submittedCount: int, totalExercises: int): bool
+    + isPronunciationClassComplete(evaluatedCount: int, totalPhrases: int): bool
+    + isLessonComplete(classesComplete: bool): bool
+    + isModuleComplete(testPassed: bool): bool
+  }
+
+  class ProgressRecord {
+    + id: String
+    + userId: String
+    + entityId: String
+    + entityType: String
+    + status: String
+    + timestamp: DateTime
+    + ProgressRecord(id: String, userId: String, entityId: String, entityType: String, status: String, timestamp: DateTime)
+  }
+
+  class SyncQueueItem {
+    + id: String
+    + record: ProgressRecord
+    + createdAt: DateTime
+    + retryCount: int
+    + SyncQueueItem(id: String, record: ProgressRecord, createdAt: DateTime, retryCount: int)
+  }
+
+  class SyncQueueManager {
+    - _queue: List<SyncQueueItem>
+    + SyncQueueManager()
+    + enqueue(item: SyncQueueItem): void
+    + flushQueue(): void <<throws SyncNetworkException>>
+    + getPendingItems(): List<SyncQueueItem>
+  }
+
+  class UserProgressModel {
+    - _userProgress: UserProgress?
+    - _rulesEngine: CompletionRulesEngine
+    - _syncQueueManager: SyncQueueManager
+    + UserProgressModel(rulesEngine: CompletionRulesEngine, syncQueueManager: SyncQueueManager)
+    + loadProgress(userId: String): void
+    + markClassComplete(classId: String): void
+    + recordTestAttempt(attempt: pontis::model::test::TestAttempt): void
+    + getOverallPercent(): double
+    + getModuleProgress(moduleId: String): ModuleCompletion?
+    + syncPendingProgress(): void <<throws SyncNetworkException>>
+    + getUserProgress(): UserProgress?
+  }
+
+  packages::mvc_framework::AbstractModel <|-- pontis::model::progress::UserProgressModel
+  pontis::model::progress::UserProgressModel --> "0..1" pontis::model::progress::UserProgress : tracks
+  pontis::model::progress::UserProgressModel --> "1" pontis::model::progress::CompletionRulesEngine : checks with
+  pontis::model::progress::UserProgressModel --> "1" pontis::model::progress::SyncQueueManager : queues via
+  pontis::model::progress::ProgressReport ..> pontis::model::progress::UserProgress : reads
+  pontis::model::progress::UserProgress "1" *-- "0..*" pontis::model::progress::ModuleCompletion : module completions
+  pontis::model::progress::ModuleCompletion "1" *-- "0..*" pontis::model::progress::LessonCompletion : lesson completions
+  pontis::model::progress::ModuleCompletion "1" --> "0..1" pontis::model::progress::TestResult : test result
+  pontis::model::progress::LessonCompletion "1" *-- "0..*" pontis::model::progress::ClassCompletion : class completions
+  pontis::model::progress::SyncQueueManager "1" *-- "0..*" pontis::model::progress::SyncQueueItem : manages
+  pontis::model::progress::SyncQueueItem "1" *-- "1" pontis::model::progress::ProgressRecord : holds
+
+  pontis::model::progress::SyncQueueManager ..> pontis::exceptions::SyncNetworkException : <<throws>>
+  pontis::model::progress::UserProgressModel ..> pontis::exceptions::SyncNetworkException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::MODEL::MEDIA
+' Authoritative reference: Diagram 11 (Media & Content Assets)
+' ==============================================================================
+package pontis::model::media {
+  enum ContentSource <<enumeration>> {
+    Tatoeba
+    MozillaCommonVoice
+    Wikimedia
+  }
+
+  class AudioClip {
+    + url: String
+    + durationSeconds: int
+    + AudioClip(url: String, durationSeconds: int)
+  }
+
+  class ImageAsset {
+    + url: String
+    + altText: String
+    + ImageAsset(url: String, altText: String)
+  }
+
+  class Phrase {
+    + id: String
+    + text: String
+    + translation: String
+    + languageCode: String
+    + Phrase(id: String, text: String, translation: String, languageCode: String)
+  }
+
+  pontis::model::media::Phrase "1" o-- "0..*" pontis::model::fillinblank::Sentence : example uses
+  pontis::model::media::Phrase "1" o-- "0..*" pontis::model::media::AudioClip : pronounced by
+  pontis::model::media::Phrase "1" o-- "0..*" pontis::model::media::ImageAsset : illustrated by
+  pontis::model::media::AudioClip --> "1" pontis::model::media::ContentSource : source
+  pontis::model::media::ImageAsset --> "1" pontis::model::media::ContentSource : source
+  pontis::model::fillinblank::Sentence --> "1" pontis::model::media::ContentSource : source
+}
+
+' ==============================================================================
+' PONTIS::DATA
+' Authoritative reference: Diagram 12 (Data Access Layer & Supabase)
+' ==============================================================================
+package pontis::data {
+  class SupabaseClient {
+    + SupabaseClient()
+    + query(table: String, filters: Map<String, dynamic>): List<dynamic>
+    + insert(table: String, data: Map<String, dynamic>): void
+    + update(table: String, id: String, data: Map<String, dynamic>): void
+    + delete(table: String, id: String): void
+  }
+
+  class ContentRepository {
+    - _client: SupabaseClient
+    + ContentRepository(client: SupabaseClient)
+    + getLanguages(): List<pontis::model::curriculum::Language>
+    + getModules(languageId: String): List<pontis::model::curriculum::Module>
+    + getLessons(moduleId: String): List<pontis::model::curriculum::Lesson>
+  }
+
+  class ProgressRepository {
+    - _client: SupabaseClient
+    + ProgressRepository(client: SupabaseClient)
+    + saveCompletion(userId: String, classId: String): void
+    + getProgress(userId: String): pontis::model::progress::UserProgress
+    + saveReview(review: pontis::model::flashcard::CardReview): void
+  }
+
+  class UserRepository {
+    - _client: SupabaseClient
+    + UserRepository(client: SupabaseClient)
+    + getUser(id: String): pontis::model::auth::User
+    + savePreferences(prefs: pontis::model::onboarding::UserPreferences): void
+    + deleteUser(id: String): void
+  }
+
+  pontis::data::ContentRepository --> "1" pontis::data::SupabaseClient : uses
+  pontis::data::ProgressRepository --> "1" pontis::data::SupabaseClient : uses
+  pontis::data::UserRepository --> "1" pontis::data::SupabaseClient : uses
+
+  pontis::data::ContentRepository ..> pontis::model::curriculum::Language : fetches
+  pontis::data::ProgressRepository ..> pontis::model::progress::UserProgress : loads
+  pontis::data::UserRepository ..> pontis::model::auth::User : manages
+}
+
+' ==============================================================================
+' PONTIS::AUDIO
+' Authoritative reference: Diagram 13 (Audio Services & Hardware Stereotypes)
+' ==============================================================================
+package pontis::audio {
+  class Microphone <<hardware>>
+  class Speaker <<hardware>>
+
+  class AudioRecorder {
+    + AudioRecorder()
+    + startRecording(): void <<throws AudioHardwareException>>
+    + stopRecording(): Object
+    + hasMicPermission(): bool
+  }
+
+  class AudioPlayer {
+    + AudioPlayer()
+    + play(url: String): void
+    + pause(): void
+    + stop(): void
+  }
+
+  class SpeechService {
+    - _recorder: AudioRecorder
+    - _recognizer: pontis::model::pronunciation::SpeechRecognizer
+    + SpeechService(recorder: AudioRecorder, recognizer: pontis::model::pronunciation::SpeechRecognizer)
+    + evaluate(audio: Object, phrase: String): pontis::model::pronunciation::PronunciationResult
+  }
+
+  pontis::audio::SpeechService --> "1" pontis::audio::AudioRecorder : receives audio from
+  pontis::audio::SpeechService --> "1" pontis::model::pronunciation::SpeechRecognizer : delegates to
+  pontis::audio::AudioRecorder --> "1" pontis::audio::Microphone : captures from
+  pontis::audio::AudioPlayer --> "1" pontis::audio::Speaker : outputs to
+  pontis::audio::AudioRecorder ..> pontis::exceptions::AudioHardwareException : <<throws>>
+}
+
+' ==============================================================================
+' PONTIS::CONTROLLER
+' MVC Component Controllers extending AbstractController
+' ==============================================================================
+package pontis::controller {
+  class FlashcardController {
+    + FlashcardController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  class FillInBlankController {
+    + FillInBlankController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  class SpeechEvaluationController {
+    + SpeechEvaluationController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  class TestScoringController {
+    + TestScoringController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  class AuthSessionController {
+    + AuthSessionController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  class UserProgressController {
+    + UserProgressController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  class OnboardingController {
+    + OnboardingController()
+    + operation(action: String, parameter: dynamic = null): void
+  }
+
+  packages::mvc_framework::AbstractController <|-- pontis::controller::FlashcardController
+  packages::mvc_framework::AbstractController <|-- pontis::controller::FillInBlankController
+  packages::mvc_framework::AbstractController <|-- pontis::controller::SpeechEvaluationController
+  packages::mvc_framework::AbstractController <|-- pontis::controller::TestScoringController
+  packages::mvc_framework::AbstractController <|-- pontis::controller::AuthSessionController
+  packages::mvc_framework::AbstractController <|-- pontis::controller::UserProgressController
+  packages::mvc_framework::AbstractController <|-- pontis::controller::OnboardingController
+}
+
+' ==============================================================================
+' PONTIS::VIEW
+' MVC Component Views implementing View & ModelListener
+' ==============================================================================
+package pontis::view {
+  class FlashcardView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + FlashcardView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  class FillInBlankView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + FillInBlankView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  class SpeechEvaluationView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + SpeechEvaluationView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  class TestScoringView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + TestScoringView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  class AuthSessionView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + AuthSessionView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  class UserProgressView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + UserProgressView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  class OnboardingView {
+    - _controller: packages::mvc_framework::Controller?
+    - _model: packages::mvc_framework::Model?
+    + OnboardingView()
+    + setController(controller: packages::mvc_framework::Controller?): void
+    + getController(): packages::mvc_framework::Controller?
+    + setModel(model: packages::mvc_framework::Model?): void
+    + getModel(): packages::mvc_framework::Model?
+    + modelChanged(event: packages::mvc_framework::ModelEvent): void
+  }
+
+  packages::mvc_framework::View <|.. pontis::view::FlashcardView
+  packages::mvc_framework::ModelListener <|.. pontis::view::FlashcardView
+  packages::mvc_framework::View <|.. pontis::view::FillInBlankView
+  packages::mvc_framework::ModelListener <|.. pontis::view::FillInBlankView
+  packages::mvc_framework::View <|.. pontis::view::SpeechEvaluationView
+  packages::mvc_framework::ModelListener <|.. pontis::view::SpeechEvaluationView
+  packages::mvc_framework::View <|.. pontis::view::TestScoringView
+  packages::mvc_framework::ModelListener <|.. pontis::view::TestScoringView
+  packages::mvc_framework::View <|.. pontis::view::AuthSessionView
+  packages::mvc_framework::ModelListener <|.. pontis::view::AuthSessionView
+  packages::mvc_framework::View <|.. pontis::view::UserProgressView
+  packages::mvc_framework::ModelListener <|.. pontis::view::UserProgressView
+  packages::mvc_framework::View <|.. pontis::view::OnboardingView
+  packages::mvc_framework::ModelListener <|.. pontis::view::OnboardingView
+}
+
+' ==============================================================================
+' PONTIS::ENTRYPOINT
+' John Hunt MVC Startup Wiring Sequence
+' ==============================================================================
+package pontis::entrypoint {
+  class PontisAppMain {
+    + {static} main(args: List<String>): void
+  }
+
+  note right of PontisAppMain
+    <b>John Hunt MVC Startup Wiring Sequence:</b>
+    1. Instantiate pure Dart Model (e.g. FlashcardModel, FillInBlankModel, etc.)
+    2. Instantiate Controller (e.g. FlashcardController)
+    3. Inject Model into Controller via controller.setModel(model)
+    4. Instantiate View implementing ModelListener (e.g. FlashcardView)
+    5. Inject Controller and Model into View via view.setController(c) and view.setModel(m)
+    6. Register View on Model as observer via model.addModelListener(view)
+  end note
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::flashcard::FlashcardModel : 1. instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::FlashcardController : 2. wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::FlashcardView : 3. registers listener
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::fillinblank::FillInBlankModel : instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::FillInBlankController : wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::FillInBlankView : registers
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::pronunciation::SpeechEvaluationModel : instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::SpeechEvaluationController : wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::SpeechEvaluationView : registers
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::test::TestScoringModel : instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::TestScoringController : wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::TestScoringView : registers
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::auth::AuthSessionModel : instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::AuthSessionController : wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::AuthSessionView : registers
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::onboarding::OnboardingModel : instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::OnboardingController : wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::OnboardingView : registers
+
+  pontis::entrypoint::PontisAppMain ..> pontis::model::progress::UserProgressModel : instantiates
+  pontis::entrypoint::PontisAppMain ..> pontis::controller::UserProgressController : wires
+  pontis::entrypoint::PontisAppMain ..> pontis::view::UserProgressView : registers
+}
+
+@enduml
