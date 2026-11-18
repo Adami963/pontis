@@ -2,27 +2,20 @@
 set -e
 cd "$(dirname "$0")/.."
 
-echo "=== [1/5] RUNNING STATIC ANALYSIS ==="
+echo "=== [1/6] STATIC ANALYSIS ==="
 flutter analyze
 (cd packages/mvc_framework && dart analyze)
 
-echo "=== [2/5] VERIFYING FROZEN TESTS ==="
-if [ -f "./scripts/verify_frozen.sh" ]; then
-  ./scripts/verify_frozen.sh
-else
-  echo "(skipped: scripts/verify_frozen.sh not present yet)"
-fi
+echo "=== [2/6] FROZEN TESTS VERIFICATION ==="
+./scripts/verify_frozen.sh
 
-echo "=== [3/5] RUNNING ARCHITECTURAL SECURITY GUARDS ==="
-# Guard 1: Azure Speech API keys must never exist in client code
-for d in lib assets; do
-  if [ -d "$d" ] && grep -rniI "azure.*key" "$d"; then
-    echo "SECURITY VIOLATION: Hardcoded Azure key detected in client code!"
-    exit 1
-  fi
-done
+echo "=== [3/6] ARCHITECTURAL GUARDS ==="
+./scripts/guards/guard_azure_secrets.sh
+./scripts/guards/guard_speech_isolation.sh
+./scripts/guards/guard_fsrs_purity.sh
+./scripts/guards/guard_offline_purity.sh
 
-# Guard 2: Model layer and mvc_framework must have ZERO Flutter UI dependencies
+echo "=== [4/6] MODEL / MVC FRAMEWORK FLUTTER INDEPENDENCE ==="
 for d in lib/src/model packages/mvc_framework/lib; do
   if [ -d "$d" ] && grep -rnE "package:flutter/|dart:ui" "$d"; then
     echo "ARCHITECTURE VIOLATION: $d must not depend on Flutter UI!"
@@ -30,7 +23,7 @@ for d in lib/src/model packages/mvc_framework/lib; do
   fi
 done
 
-echo "=== [4/5] EXECUTING HEADLESS TEST SUITE ==="
+echo "=== [5/6] HEADLESS UNIT TEST EXECUTION ==="
 flutter test --no-pub --coverage
 
-echo "=== [5/5] ALL VERIFICATION GATES PASSED SUCCESSFULLY ==="
+echo "=== [6/6] ALL VERIFICATION GATES PASSED SUCCESSFULLY ==="
