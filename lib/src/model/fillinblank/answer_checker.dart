@@ -7,11 +7,23 @@ class AnswerChecker {
 
   /// Normalizes [input] string by trimming and lowercasing.
   String normalize(String input) {
-    throw UnimplementedError('Pending implementation.');
+    return input.trim().toLowerCase();
   }
 
   /// Compares normalized [input] against the target [blank] slot.
+  ///
+  /// Tile text is compared to each blank's correct answer or accepted
+  /// alternatives after trimming and lowercasing.
   bool compare(String input, Blank blank) {
-    throw UnimplementedError('Pending implementation.');
+    final normalizedInput = normalize(input);
+    if (normalizedInput == normalize(blank.correctAnswer)) {
+      return true;
+    }
+    for (final alt in blank.acceptedAlternatives) {
+      if (normalizedInput == normalize(alt)) {
+        return true;
+      }
+    }
+    return false;
   }
 }
