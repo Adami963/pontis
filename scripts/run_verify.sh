@@ -14,6 +14,7 @@ echo "=== [3/6] ARCHITECTURAL GUARDS ==="
 ./scripts/guards/guard_speech_isolation.sh
 ./scripts/guards/guard_fsrs_purity.sh
 ./scripts/guards/guard_offline_purity.sh
+./scripts/guards/guard_mvc_boundaries.sh
 
 echo "=== [4/6] MODEL / MVC FRAMEWORK FLUTTER INDEPENDENCE ==="
 for d in lib/src/model packages/mvc_framework/lib; do
