@@ -1,6 +1,7 @@
 import 'package:mvc_framework/mvc_framework.dart';
 import 'package:pontis/src/contract/domain_contract.dart';
 import 'answer_checker.dart';
+import 'dart:math';
 
 /// MVC Model managing interactive fill-in-the-blank exercise sessions.
 class FillInBlankModel extends AbstractModel {
@@ -22,15 +23,21 @@ class FillInBlankModel extends AbstractModel {
   /// Indicates whether the evaluated placement was correct.
   bool _isCorrect = false;
 
-  /// Creates a [FillInBlankModel] with the required [_answerChecker].
-  FillInBlankModel(this._answerChecker);
+  /// Random source used to shuffle the word bank on load (FB2r).
+  final Random _random;
+
+  /// Creates a [FillInBlankModel]; [random] is injectable for deterministic tests.
+  FillInBlankModel(this._answerChecker, {Random? random})
+      : _random = random ?? Random();
 
   /// Loads [exercise] into the active session.
   ///
-  /// Open contract issue: FillInBlankExercise carries no word bank tile list or
-  /// distractors, so no bank is generated here. Resolve before the controller
-  /// layer is built.
-  void loadExercise(FillInBlankExercise exercise) {
+  /// The contract carries no word bank, so tiles (correct answers plus
+  /// distractors) are supplied via [wordBank] (FB2) and shuffled on load (FB2r).
+  void loadExercise(
+    FillInBlankExercise exercise, {
+    List<WordTile> wordBank = const <WordTile>[],
+  }) {
     _exercise = exercise;
     _placedTiles.clear();
     _availableTiles = <WordTile>[];
@@ -120,5 +127,26 @@ class FillInBlankModel extends AbstractModel {
   /// Returns the list of tiles available to be placed.
   List<WordTile> getAvailableTiles() {
     return List<WordTile>.unmodifiable(_availableTiles);
+  }
+
+  /// Places [tile] into the first empty slot and returns that slot index (FB3p).
+  int placeInFirstEmptySlot(WordTile tile) {
+    _random;
+    throw UnimplementedError('Pending implementation (C2-1 skeleton).');
+  }
+
+  /// Returns the loaded exercise, or null before [loadExercise] (FB7).
+  FillInBlankExercise? getExercise() {
+    throw UnimplementedError('Pending implementation (C2-1 skeleton).');
+  }
+
+  /// Per-slot evaluation results keyed by slot index; empty before submit (FB13).
+  Map<int, bool> getSlotResults() {
+    throw UnimplementedError('Pending implementation (C2-1 skeleton).');
+  }
+
+  /// Correct sentence after an incorrect submit, otherwise null (FB14).
+  String? getCorrectSentence() {
+    throw UnimplementedError('Pending implementation (C2-1 skeleton).');
   }
 }
