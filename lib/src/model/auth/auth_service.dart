@@ -1,29 +1,25 @@
 import 'package:pontis/src/contract/domain_contract.dart';
 
-/// Service managing user registration, authentication, and session lifecycles.
-class AuthService {
-  /// Creates an [AuthService].
-  AuthService();
+/// Result of a successful sign-up or sign-in: the user profile and its session.
+typedef AuthResult = ({User user, Session session});
 
-  /// Signs up a new user with [email] and [password].
-  User signUp(String email, String password) {
-    throw UnimplementedError('Pending implementation.');
-  }
+/// Identity backend boundary (ruling A1).
+///
+/// Implemented by fakes in tests and, later, by a Supabase-backed class in
+/// `lib/src/data/`. All operations are asynchronous.
+abstract interface class AuthService {
+  /// Registers a new account with [email] and [password] and signs it in.
+  Future<AuthResult> signUp(String email, String password);
 
-  /// Authenticates with [email] and [password] returning an active [Session].
+  /// Authenticates with [email] and [password].
   ///
-  /// Throws [AuthenticationFailedException] if credentials are invalid or rejected.
-  Session signIn(String email, String password) {
-    throw UnimplementedError('Pending implementation.');
-  }
+  /// Completes with an error such as [AuthenticationFailedException] if the
+  /// credentials are invalid or rejected.
+  Future<AuthResult> signIn(String email, String password);
 
-  /// Ends the current user session.
-  void signOut() {
-    throw UnimplementedError('Pending implementation.');
-  }
+  /// Ends the current session on the backend.
+  Future<void> signOut();
 
-  /// Sends a password reset request for [email].
-  void resetPassword(String email) {
-    throw UnimplementedError('Pending implementation.');
-  }
+  /// Requests a password recovery email for [email].
+  Future<void> resetPassword(String email);
 }
