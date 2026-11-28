@@ -16,8 +16,15 @@ class FlashcardModel extends AbstractModel {
   /// Indicates whether the active flashcard is flipped to show its back.
   bool _isFlipped = false;
 
-  /// Creates a [FlashcardModel] with the provided [_scheduler].
-  FlashcardModel(this._scheduler);
+  /// Clock used to stamp [CardReview.reviewedAt] when a card is rated.
+  ///
+  /// Injected for deterministic tests; defaults to [DateTime.now].
+  final DateTime Function() _clock;
+
+  /// Creates a [FlashcardModel] with the provided [_scheduler] and an
+  /// optional [clock] (defaults to [DateTime.now]).
+  FlashcardModel(this._scheduler, {DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
 
   /// Loads [cards] into the active study session.
   void loadCards(List<Flashcard> cards) {
@@ -37,6 +44,7 @@ class FlashcardModel extends AbstractModel {
   /// Throws [CardSchedulingException] if no active card is loaded or scheduling fails.
   void rateCurrentCard(Rating rating) {
     _scheduler;
+    _clock;
     throw UnimplementedError('Pending implementation.');
   }
 
