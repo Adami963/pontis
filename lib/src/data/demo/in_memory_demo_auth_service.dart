@@ -1,4 +1,4 @@
-/// DEMO ONLY: in-memory auth backend for lib/main_auth_demo.dart.
+/// DEMO ONLY: in-memory auth backend for lib/main.dart (Component 5 app flow).
 ///
 /// This implementation is not secure, not persistent, and never used by tests.
 /// It will be replaced by the Supabase-backed authentication service.
