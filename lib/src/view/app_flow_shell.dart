@@ -7,6 +7,7 @@ import 'package:pontis/src/model/onboarding/onboarding_model.dart';
 import 'package:pontis/src/model/progress/curriculum_outline.dart';
 import 'package:pontis/src/model/progress/user_progress_model.dart';
 import 'package:pontis/src/view/auth_session_view.dart';
+import 'package:pontis/src/view/fill_in_blank_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
 import 'package:pontis/src/view/onboarding_view.dart';
 import 'package:pontis/src/view/user_progress_view.dart';
@@ -28,11 +29,13 @@ class AppFlowShell extends StatefulWidget {
   final UserProgressController? progressController;
   final UserProgressModel? progressModel;
   final CurriculumOutline? outline;
+  final FillInBlankView? fillInBlankView;
 
   /// Creates an [AppFlowShell] routing between [authView], [onboardingView],
   /// and [flashcardView] based on [authModel] and [onboardingModel], with
   /// optional progress wiring via [progressController], [progressModel], and
-  /// [outline].
+  /// [outline], and optional fill-in-the-blank navigation via
+  /// [fillInBlankView].
   const AppFlowShell({
     super.key,
     required this.authModel,
@@ -43,6 +46,7 @@ class AppFlowShell extends StatefulWidget {
     this.progressController,
     this.progressModel,
     this.outline,
+    this.fillInBlankView,
   });
 
   @override
@@ -104,6 +108,14 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
     );
   }
 
+  void _openFillInBlank() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => widget.fillInBlankView!,
+      ),
+    );
+  }
+
   @override
   void modelChanged(ModelEvent event) {
     _maybeLoadProgress();
@@ -116,17 +128,33 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
   Widget build(BuildContext context) {
     if (!widget.authModel.isAuthenticated()) return widget.authView;
     if (!widget.onboardingModel.isCompleted()) return widget.onboardingView;
-    if (!_progressEnabled) return widget.flashcardView;
+    if (!_progressEnabled && widget.fillInBlankView == null) {
+      return widget.flashcardView;
+    }
     return Material(
       child: Column(
         children: <Widget>[
           Expanded(child: widget.flashcardView),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: OutlinedButton(
-              key: const Key('nav_progress'),
-              onPressed: _openProgress,
-              child: const Text('My Progress'),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                if (_progressEnabled)
+                  OutlinedButton(
+                    key: const Key('nav_progress'),
+                    onPressed: _openProgress,
+                    child: const Text('My Progress'),
+                  ),
+                if (widget.fillInBlankView != null)
+                  OutlinedButton(
+                    key: const Key('nav_fill_in_blank'),
+                    onPressed: _openFillInBlank,
+                    child: const Text('Fill in the Blank'),
+                  ),
+              ],
             ),
           ),
         ],

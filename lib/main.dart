@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:pontis/src/contract/domain_contract.dart';
 import 'package:pontis/src/controller/auth_session_controller.dart';
+import 'package:pontis/src/controller/fill_in_blank_controller.dart';
+import 'package:pontis/src/controller/fill_in_blank_progress_bridge.dart';
 import 'package:pontis/src/controller/flashcard_controller.dart';
 import 'package:pontis/src/controller/flashcard_progress_bridge.dart';
 import 'package:pontis/src/controller/onboarding_controller.dart';
 import 'package:pontis/src/controller/user_progress_controller.dart';
 import 'package:pontis/src/data/demo/demo_curriculum_outline.dart';
+import 'package:pontis/src/data/demo/demo_fill_in_blank_set.dart';
 import 'package:pontis/src/data/demo/demo_progress_sync_service.dart';
 import 'package:pontis/src/data/demo/in_memory_demo_auth_service.dart';
 import 'package:pontis/src/model/auth/auth_session_model.dart';
+import 'package:pontis/src/model/fillinblank/answer_checker.dart';
+import 'package:pontis/src/model/fillinblank/fill_in_blank_model.dart';
 import 'package:pontis/src/model/flashcard/flashcard_model.dart';
 import 'package:pontis/src/model/flashcard/fsrs_scheduler.dart';
 import 'package:pontis/src/model/onboarding/onboarding_flow.dart';
@@ -18,6 +23,7 @@ import 'package:pontis/src/model/progress/sync_queue_manager.dart';
 import 'package:pontis/src/model/progress/user_progress_model.dart';
 import 'package:pontis/src/view/app_flow_shell.dart';
 import 'package:pontis/src/view/auth_session_view.dart';
+import 'package:pontis/src/view/fill_in_blank_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
 import 'package:pontis/src/view/onboarding_view.dart';
 
@@ -81,6 +87,23 @@ void main() {
     classId: 'c-es-1',
   );
 
+  // DEMO ONLY: fill-in-the-blank set c-es-2 (Phase 6 Component 2, FW5).
+  final FillInBlankModel fillInBlankModel = FillInBlankModel(AnswerChecker());
+  final FillInBlankController fillInBlankController = FillInBlankController()
+    ..setModel(fillInBlankModel);
+  final FillInBlankView fillInBlankView = FillInBlankView(
+    controller: fillInBlankController,
+    model: fillInBlankModel,
+    exercises: demoFillInBlankSet(),
+  );
+  fillInBlankController.setView(fillInBlankView);
+  FillInBlankProgressBridge(
+    fillInBlankModel: fillInBlankModel,
+    progressController: progressController,
+    progressModel: progressModel,
+    classId: demoFillInBlankClassId,
+  );
+
   runApp(
     MaterialApp(
       title: 'Pontis',
@@ -93,6 +116,7 @@ void main() {
         progressController: progressController,
         progressModel: progressModel,
         outline: demoCurriculumOutline,
+        fillInBlankView: fillInBlankView,
       ),
     ),
   );
