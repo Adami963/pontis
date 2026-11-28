@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart' hide View;
 import 'package:mvc_framework/mvc_framework.dart';
+import 'package:pontis/src/contract/domain_contract.dart';
+import 'package:pontis/src/controller/user_progress_controller.dart';
 import 'package:pontis/src/model/auth/auth_session_model.dart';
 import 'package:pontis/src/model/onboarding/onboarding_model.dart';
+import 'package:pontis/src/model/progress/curriculum_outline.dart';
+import 'package:pontis/src/model/progress/user_progress_model.dart';
 import 'package:pontis/src/view/auth_session_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
 import 'package:pontis/src/view/onboarding_view.dart';
+import 'package:pontis/src/view/user_progress_view.dart';
 
-/// Top-level router for Component 5 (SRS 3.2.5.2 SR-1..3).
+/// Top-level router for Components 5 and 6 (SRS 3.2.5.2 SR-1..3, 3.2.6.2 SR-2).
 ///
-/// NOT an MVC View: it renders no controls and dispatches no actions; it only
-/// observes [AuthSessionModel] and [OnboardingModel] and chooses which
-/// constructor-injected View to show.
+/// NOT an MVC View: it observes [AuthSessionModel] and [OnboardingModel] to
+/// choose which constructor-injected View to show. When progress parameters
+/// are provided, its ONLY dispatch is the progress `'load'` (W2) and it hosts
+/// the My Progress navigation (W1).
 ///
 /// Onboarding completion is per app run (OV4; per-user persistence deferred).
 class AppFlowShell extends StatefulWidget {
@@ -19,9 +25,14 @@ class AppFlowShell extends StatefulWidget {
   final AuthSessionView authView;
   final OnboardingView onboardingView;
   final FlashcardView flashcardView;
+  final UserProgressController? progressController;
+  final UserProgressModel? progressModel;
+  final CurriculumOutline? outline;
 
   /// Creates an [AppFlowShell] routing between [authView], [onboardingView],
-  /// and [flashcardView] based on [authModel] and [onboardingModel].
+  /// and [flashcardView] based on [authModel] and [onboardingModel], with
+  /// optional progress wiring via [progressController], [progressModel], and
+  /// [outline].
   const AppFlowShell({
     super.key,
     required this.authModel,
@@ -29,6 +40,9 @@ class AppFlowShell extends StatefulWidget {
     required this.authView,
     required this.onboardingView,
     required this.flashcardView,
+    this.progressController,
+    this.progressModel,
+    this.outline,
   });
 
   @override
@@ -36,11 +50,17 @@ class AppFlowShell extends StatefulWidget {
 }
 
 class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
+  bool get _progressEnabled =>
+      widget.progressController != null &&
+      widget.progressModel != null &&
+      widget.outline != null;
+
   @override
   void initState() {
     super.initState();
     widget.authModel.addModelListener(this);
     widget.onboardingModel.addModelListener(this);
+    _maybeLoadProgress();
   }
 
   @override
@@ -63,8 +83,30 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
     super.dispose();
   }
 
+  void _maybeLoadProgress() {
+    if (!_progressEnabled) return;
+    if (!widget.authModel.isAuthenticated()) return;
+    if (!widget.onboardingModel.isCompleted()) return;
+    final User? user = widget.authModel.getCurrentUser();
+    if (user == null) return;
+    widget.progressController!.operation('load', user.id);
+  }
+
+  void _openProgress() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => UserProgressView(
+          controller: widget.progressController!,
+          model: widget.progressModel!,
+          outline: widget.outline!,
+        ),
+      ),
+    );
+  }
+
   @override
   void modelChanged(ModelEvent event) {
+    _maybeLoadProgress();
     if (mounted) {
       setState(() {});
     }
@@ -74,6 +116,21 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
   Widget build(BuildContext context) {
     if (!widget.authModel.isAuthenticated()) return widget.authView;
     if (!widget.onboardingModel.isCompleted()) return widget.onboardingView;
-    return widget.flashcardView;
+    if (!_progressEnabled) return widget.flashcardView;
+    return Material(
+      child: Column(
+        children: <Widget>[
+          Expanded(child: widget.flashcardView),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: OutlinedButton(
+              key: const Key('nav_progress'),
+              onPressed: _openProgress,
+              child: const Text('My Progress'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

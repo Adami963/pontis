@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:pontis/src/contract/domain_contract.dart';
 import 'package:pontis/src/controller/auth_session_controller.dart';
 import 'package:pontis/src/controller/flashcard_controller.dart';
+import 'package:pontis/src/controller/flashcard_progress_bridge.dart';
 import 'package:pontis/src/controller/onboarding_controller.dart';
+import 'package:pontis/src/controller/user_progress_controller.dart';
+import 'package:pontis/src/data/demo/demo_curriculum_outline.dart';
+import 'package:pontis/src/data/demo/demo_progress_sync_service.dart';
 import 'package:pontis/src/data/demo/in_memory_demo_auth_service.dart';
 import 'package:pontis/src/model/auth/auth_session_model.dart';
 import 'package:pontis/src/model/flashcard/flashcard_model.dart';
 import 'package:pontis/src/model/flashcard/fsrs_scheduler.dart';
 import 'package:pontis/src/model/onboarding/onboarding_flow.dart';
 import 'package:pontis/src/model/onboarding/onboarding_model.dart';
+import 'package:pontis/src/model/progress/completion_rules_engine.dart';
+import 'package:pontis/src/model/progress/sync_queue_manager.dart';
+import 'package:pontis/src/model/progress/user_progress_model.dart';
 import 'package:pontis/src/view/app_flow_shell.dart';
 import 'package:pontis/src/view/auth_session_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
@@ -22,8 +29,9 @@ const List<Flashcard> _demoDeck = <Flashcard>[
   Flashcard(id: 'demo-3', frontText: 'Por favor', backText: 'Please', audioUrl: ''),
 ];
 
-/// Phase 6 Component 5 flow auth -> onboarding -> flashcards; uses the
-/// DEMO ONLY in-memory auth backend until Supabase exists (OV5).
+/// Phase 6 Components 5 and 6 flow: auth -> onboarding -> flashcards +
+/// progress dashboard; uses DEMO ONLY auth and progress backends until
+/// Supabase exists (OV5, W4).
 void main() {
   final InMemoryDemoAuthService demoAuth = InMemoryDemoAuthService();
   final AuthSessionModel authModel = AuthSessionModel(demoAuth, demoAuth);
@@ -57,6 +65,22 @@ void main() {
   );
   flashcardController.setView(flashcardView);
 
+  final CompletionRulesEngine engine = CompletionRulesEngine();
+  final SyncQueueManager syncQueue = SyncQueueManager(DemoProgressSyncService());
+  final UserProgressModel progressModel = UserProgressModel(
+    engine,
+    syncQueue,
+    demoCurriculumOutline,
+  );
+  final UserProgressController progressController = UserProgressController()
+    ..setModel(progressModel);
+  FlashcardProgressBridge(
+    flashcardModel: flashcardModel,
+    progressController: progressController,
+    progressModel: progressModel,
+    classId: 'c-es-1',
+  );
+
   runApp(
     MaterialApp(
       title: 'Pontis',
@@ -66,6 +90,9 @@ void main() {
         authView: authView,
         onboardingView: onboardingView,
         flashcardView: flashcardView,
+        progressController: progressController,
+        progressModel: progressModel,
+        outline: demoCurriculumOutline,
       ),
     ),
   );

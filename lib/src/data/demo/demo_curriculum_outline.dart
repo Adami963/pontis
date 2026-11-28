@@ -21,7 +21,8 @@ const CurriculumOutline demoCurriculumOutline = CurriculumOutline(
             OutlineClass(
               id: 'c-es-1',
               classType: 'flashcard',
-              itemCount: 10,
+              /// Matches the 3-card demo deck in lib/main.dart.
+              itemCount: 3,
             ),
             OutlineClass(
               id: 'c-es-2',
