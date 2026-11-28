@@ -10,26 +10,27 @@ class OnboardingFlow {
   /// Total number of steps (valid indices are 0 to stepCount - 1).
   final int stepCount;
 
+  /// Whether [complete] has been called.
+  bool _completed = false;
+
   /// Creates an [OnboardingFlow] starting at [currentStep] with [stepCount] steps.
   OnboardingFlow({this.currentStep = 0, this.stepCount = 3});
 
   /// Returns `true` once [complete] has been called.
-  bool get isCompleted {
-    throw UnimplementedError('Pending implementation.');
-  }
+  bool get isCompleted => _completed;
 
-  /// Advances to the next onboarding step.
+  /// Advances to the next onboarding step (no-op at the last step).
   void next() {
-    throw UnimplementedError('Pending implementation.');
+    if (currentStep < stepCount - 1) currentStep++;
   }
 
-  /// Returns to the previous onboarding step.
+  /// Returns to the previous onboarding step (no-op at step 0).
   void back() {
-    throw UnimplementedError('Pending implementation.');
+    if (currentStep > 0) currentStep--;
   }
 
   /// Marks the onboarding flow as complete.
   void complete() {
-    throw UnimplementedError('Pending implementation.');
+    _completed = true;
   }
 }
