@@ -6,7 +6,7 @@ import 'progress_sync_service.dart';
 /// (ruling P3).
 class SyncQueueManager {
   /// Internal queue holding pending progress synchronization items.
-  final List<SyncQueueItem> _queue = <SyncQueueItem>[];
+  final List<SyncQueueItem> _pending = <SyncQueueItem>[];
 
   /// Backend boundary used to push queued items.
   final ProgressSyncService _service;
@@ -16,22 +16,46 @@ class SyncQueueManager {
 
   /// Queues an offline [item] for synchronization.
   void enqueue(SyncQueueItem item) {
-    _queue;
-    throw UnimplementedError('Pending implementation.');
+    _pending.add(item);
   }
 
-  /// Pushes a snapshot of the pending items through the sync service.
+  /// Pushes a snapshot of pending items through the sync service.
   ///
-  /// Throws [SyncNetworkException] if the push fails; failed items stay queued.
-  Future<void> flushQueue() {
-    _queue;
-    _service;
-    throw UnimplementedError('Pending implementation.');
+  /// Items enqueued during the push stay pending. On any failure, the pushed
+  /// items get `retryCount + 1` in place and the error is rethrown unchanged.
+  /// Concurrent [flushQueue] calls are unsupported (ruling M2; the caller,
+  /// `UserProgressModel`, prevents them).
+  ///
+  /// Throws [SyncNetworkException] (or any error thrown by the service) if the
+  /// push fails; failed items stay queued.
+  Future<void> flushQueue() async {
+    if (_pending.isEmpty) {
+      return;
+    }
+
+    final List<SyncQueueItem> batch = List<SyncQueueItem>.unmodifiable(_pending);
+    final int n = batch.length;
+
+    try {
+      await _service.pushRecords(batch);
+    } on Object catch (_) {
+      for (int i = 0; i < n; i++) {
+        final SyncQueueItem old = _pending[i];
+        _pending[i] = SyncQueueItem(
+          id: old.id,
+          record: old.record,
+          createdAt: old.createdAt,
+          retryCount: old.retryCount + 1,
+        );
+      }
+      rethrow;
+    }
+
+    _pending.removeRange(0, n);
   }
 
   /// Returns an unmodifiable snapshot of items awaiting synchronization.
   List<SyncQueueItem> getPendingItems() {
-    _queue;
-    throw UnimplementedError('Pending implementation.');
+    return List<SyncQueueItem>.unmodifiable(_pending);
   }
 }
