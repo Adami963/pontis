@@ -23,7 +23,7 @@ if grep -rnE --include='*.dart' \
 fi
 
 # Guard 2: views never call a model mutator directly, on any receiver.
-MUTATORS="flipCard|rateCard|nextCard|placeTile|removeTile|submit|reset|loadExercise|startRecording|stopRecording|stopAndEvaluate|evaluateSpeech|startTest|selectAnswer|nextQuestion|finishTest|signIn|signOut|setTargetLanguage|deleteAccount|recordCompletion|syncOffline"
+MUTATORS="flipCard|rateCard|rateCurrentCard|loadCards|shuffleCards|nextCard|placeTile|removeTile|submit|reset|loadExercise|startRecording|stopRecording|stopAndEvaluate|evaluateSpeech|startTest|selectAnswer|nextQuestion|finishTest|signIn|signOut|setTargetLanguage|deleteAccount|recordCompletion|syncOffline"
 if grep -rnE --include='*.dart' "\.($MUTATORS)[[:space:]]*\(" "$VIEW"; then
   echo "MVC VIOLATION: View directly calls a Model mutator! Dispatch through controller.operation() instead."
   exit 1
