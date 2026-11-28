@@ -3,6 +3,9 @@ import 'package:pontis/src/contract/domain_contract.dart';
 import 'onboarding_flow.dart';
 
 /// MVC Model managing user onboarding and preference configuration.
+///
+/// Rulings O1-O7: language required before leaving step 0; experience survey
+/// optional; `''` means "not set" (O6); preferences kept in memory only (O4).
 class OnboardingModel extends AbstractModel {
   /// Underlying state machine driving the sequential onboarding steps.
   final OnboardingFlow _flow;
@@ -10,8 +13,14 @@ class OnboardingModel extends AbstractModel {
   /// Learner preferences configured throughout the onboarding process.
   UserPreferences _preferences;
 
-  /// Creates an [OnboardingModel] with the required [_flow] and initial [_preferences].
-  OnboardingModel(this._flow, this._preferences);
+  /// Target language codes the learner may select (ruling O2, provisional).
+  final Set<String> _supportedLanguageCodes;
+
+  /// Creates an [OnboardingModel] with the required [_flow] and initial
+  /// [_preferences], and the [supportedLanguageCodes] the learner may choose.
+  OnboardingModel(this._flow, this._preferences,
+      {Set<String> supportedLanguageCodes = const {'es', 'fr', 'de'}})
+      : _supportedLanguageCodes = supportedLanguageCodes;
 
   /// Advances to the next step.
   void nextStep() {
@@ -27,6 +36,7 @@ class OnboardingModel extends AbstractModel {
 
   /// Selects the target language by [code].
   void selectLanguage(String code) {
+    _supportedLanguageCodes;
     _preferences = UserPreferences(
       selectedLanguageCode: code,
       experienceLevel: _preferences.experienceLevel,
@@ -43,7 +53,7 @@ class OnboardingModel extends AbstractModel {
     throw UnimplementedError('Pending implementation.');
   }
 
-  /// Completes onboarding and persists preferences.
+  /// Completes onboarding (preferences stay in memory, ruling O4).
   void completeOnboarding() {
     _flow;
     throw UnimplementedError('Pending implementation.');
@@ -58,6 +68,12 @@ class OnboardingModel extends AbstractModel {
   /// Returns the current [UserPreferences].
   UserPreferences getPreferences() {
     _preferences;
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns the selectable target language codes (unmodifiable, ruling O7).
+  Set<String> getSupportedLanguageCodes() {
+    _supportedLanguageCodes;
     throw UnimplementedError('Pending implementation.');
   }
 
