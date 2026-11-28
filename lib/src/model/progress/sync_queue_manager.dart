@@ -1,28 +1,35 @@
 import 'package:pontis/src/contract/domain_contract.dart';
 
-/// Manages offline-first persistence and queuing of progress synchronization mutations.
+import 'progress_sync_service.dart';
+
+/// Manages offline-first queuing of progress synchronization mutations
+/// (ruling P3).
 class SyncQueueManager {
   /// Internal queue holding pending progress synchronization items.
   final List<SyncQueueItem> _queue = <SyncQueueItem>[];
 
-  /// Creates a [SyncQueueManager].
-  SyncQueueManager();
+  /// Backend boundary used to push queued items.
+  final ProgressSyncService _service;
 
-  /// Queues an offline [item] for background synchronization.
+  /// Creates a [SyncQueueManager] that pushes through [_service].
+  SyncQueueManager(this._service);
+
+  /// Queues an offline [item] for synchronization.
   void enqueue(SyncQueueItem item) {
-    _queue.add(item);
-    throw UnimplementedError('Pending implementation.');
-  }
-
-  /// Flushes pending queued items to the cloud database.
-  ///
-  /// Throws [SyncNetworkException] if remote synchronization fails while flushing queued items.
-  void flushQueue() {
     _queue;
     throw UnimplementedError('Pending implementation.');
   }
 
-  /// Returns unmodifiable list of items currently awaiting synchronization.
+  /// Pushes a snapshot of the pending items through the sync service.
+  ///
+  /// Throws [SyncNetworkException] if the push fails; failed items stay queued.
+  Future<void> flushQueue() {
+    _queue;
+    _service;
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns an unmodifiable snapshot of items awaiting synchronization.
   List<SyncQueueItem> getPendingItems() {
     _queue;
     throw UnimplementedError('Pending implementation.');
