@@ -10,6 +10,7 @@ import 'package:pontis/src/view/auth_session_view.dart';
 import 'package:pontis/src/view/fill_in_blank_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
 import 'package:pontis/src/view/onboarding_view.dart';
+import 'package:pontis/src/view/speech_evaluation_view.dart';
 import 'package:pontis/src/view/user_progress_view.dart';
 
 /// Top-level router for Components 5 and 6 (SRS 3.2.5.2 SR-1..3, 3.2.6.2 SR-2).
@@ -30,12 +31,14 @@ class AppFlowShell extends StatefulWidget {
   final UserProgressModel? progressModel;
   final CurriculumOutline? outline;
   final FillInBlankView? fillInBlankView;
+  final SpeechEvaluationView? pronunciationView;
 
   /// Creates an [AppFlowShell] routing between [authView], [onboardingView],
   /// and [flashcardView] based on [authModel] and [onboardingModel], with
   /// optional progress wiring via [progressController], [progressModel], and
-  /// [outline], and optional fill-in-the-blank navigation via
-  /// [fillInBlankView].
+  /// [outline], optional fill-in-the-blank navigation via
+  /// [fillInBlankView], and optional pronunciation navigation via
+  /// [pronunciationView].
   const AppFlowShell({
     super.key,
     required this.authModel,
@@ -47,6 +50,7 @@ class AppFlowShell extends StatefulWidget {
     this.progressModel,
     this.outline,
     this.fillInBlankView,
+    this.pronunciationView,
   });
 
   @override
@@ -116,6 +120,14 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
     );
   }
 
+  void _openPronunciation() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => widget.pronunciationView!,
+      ),
+    );
+  }
+
   @override
   void modelChanged(ModelEvent event) {
     _maybeLoadProgress();
@@ -128,7 +140,9 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
   Widget build(BuildContext context) {
     if (!widget.authModel.isAuthenticated()) return widget.authView;
     if (!widget.onboardingModel.isCompleted()) return widget.onboardingView;
-    if (!_progressEnabled && widget.fillInBlankView == null) {
+    if (!_progressEnabled &&
+        widget.fillInBlankView == null &&
+        widget.pronunciationView == null) {
       return widget.flashcardView;
     }
     return Material(
@@ -153,6 +167,12 @@ class _AppFlowShellState extends State<AppFlowShell> implements ModelListener {
                     key: const Key('nav_fill_in_blank'),
                     onPressed: _openFillInBlank,
                     child: const Text('Fill in the Blank'),
+                  ),
+                if (widget.pronunciationView != null)
+                  OutlinedButton(
+                    key: const Key('nav_pronunciation'),
+                    onPressed: _openPronunciation,
+                    child: const Text('Pronunciation'),
                   ),
               ],
             ),

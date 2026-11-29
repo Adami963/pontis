@@ -6,10 +6,14 @@ import 'package:pontis/src/controller/fill_in_blank_progress_bridge.dart';
 import 'package:pontis/src/controller/flashcard_controller.dart';
 import 'package:pontis/src/controller/flashcard_progress_bridge.dart';
 import 'package:pontis/src/controller/onboarding_controller.dart';
+import 'package:pontis/src/controller/pronunciation_progress_bridge.dart';
+import 'package:pontis/src/controller/speech_evaluation_controller.dart';
 import 'package:pontis/src/controller/user_progress_controller.dart';
 import 'package:pontis/src/data/demo/demo_curriculum_outline.dart';
 import 'package:pontis/src/data/demo/demo_fill_in_blank_set.dart';
 import 'package:pontis/src/data/demo/demo_progress_sync_service.dart';
+import 'package:pontis/src/data/demo/demo_pronunciation_set.dart';
+import 'package:pontis/src/data/demo/demo_speech_engine.dart';
 import 'package:pontis/src/data/demo/in_memory_demo_auth_service.dart';
 import 'package:pontis/src/model/auth/auth_session_model.dart';
 import 'package:pontis/src/model/fillinblank/answer_checker.dart';
@@ -21,11 +25,14 @@ import 'package:pontis/src/model/onboarding/onboarding_model.dart';
 import 'package:pontis/src/model/progress/completion_rules_engine.dart';
 import 'package:pontis/src/model/progress/sync_queue_manager.dart';
 import 'package:pontis/src/model/progress/user_progress_model.dart';
+import 'package:pontis/src/model/pronunciation/azure_pronunciation_assessor.dart';
+import 'package:pontis/src/model/pronunciation/speech_evaluation_model.dart';
 import 'package:pontis/src/view/app_flow_shell.dart';
 import 'package:pontis/src/view/auth_session_view.dart';
 import 'package:pontis/src/view/fill_in_blank_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
 import 'package:pontis/src/view/onboarding_view.dart';
+import 'package:pontis/src/view/speech_evaluation_view.dart';
 
 /// TEMPORARY demo deck (Phase 6, Component 1). Replace when a real content
 /// source exists (getDueCards and Supabase loading are deferred).
@@ -35,9 +42,10 @@ const List<Flashcard> _demoDeck = <Flashcard>[
   Flashcard(id: 'demo-3', frontText: 'Por favor', backText: 'Please', audioUrl: ''),
 ];
 
-/// Phase 6 Components 5 and 6 flow: auth -> onboarding -> flashcards +
-/// progress dashboard; uses DEMO ONLY auth and progress backends until
-/// Supabase exists (OV5, W4).
+/// Phase 6 Components 1, 2, 3, 5, and 6 flow: auth -> onboarding -> flashcards +
+/// fill-in-the-blank (Component 2) + pronunciation (Component 3) + progress
+/// dashboard; uses DEMO ONLY auth, speech, and progress backends until
+/// Supabase exists (OV5, W4, WR5).
 void main() {
   final InMemoryDemoAuthService demoAuth = InMemoryDemoAuthService();
   final AuthSessionModel authModel = AuthSessionModel(demoAuth, demoAuth);
@@ -104,6 +112,37 @@ void main() {
     classId: demoFillInBlankClassId,
   );
 
+  // DEMO ONLY: pronunciation set c-es-3 (Phase 6 Component 3, WR5).
+  late final SpeechEvaluationModel speechModel;
+  String currentPhrase() => speechModel.getExercise()?.phrase ?? '';
+  final DemoSpeechEngine demoSpeechEngine = DemoSpeechEngine(
+    currentPhrase: currentPhrase,
+    latency: const Duration(milliseconds: 400),
+  );
+  speechModel = SpeechEvaluationModel(
+    demoSpeechEngine,
+    AzurePronunciationAssessor('https://assessor.invalid'), // never called (PR1)
+    capture: DemoAudioCapture(
+      currentPhrase: currentPhrase,
+      denyFirstStartForPhrase: demoPronunciationSet()[3].phrase,
+    ),
+    transcriber: demoSpeechEngine,
+  );
+  final SpeechEvaluationController speechController =
+      SpeechEvaluationController()..setModel(speechModel);
+  final SpeechEvaluationView speechView = SpeechEvaluationView(
+    controller: speechController,
+    model: speechModel,
+    exercises: demoPronunciationSet(),
+  );
+  speechController.setView(speechView);
+  PronunciationProgressBridge(
+    speechModel: speechModel,
+    progressController: progressController,
+    progressModel: progressModel,
+    classId: demoPronunciationClassId,
+  );
+
   runApp(
     MaterialApp(
       title: 'Pontis',
@@ -117,6 +156,7 @@ void main() {
         progressModel: progressModel,
         outline: demoCurriculumOutline,
         fillInBlankView: fillInBlankView,
+        pronunciationView: speechView,
       ),
     ),
   );
