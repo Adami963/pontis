@@ -251,7 +251,18 @@ class UserProgressModel extends AbstractModel {
   ///
   /// Throws [ArgumentError] if [testId] is not in the outline.
   PrerequisiteNotMetException? getTestLock(String testId) {
-    throw UnimplementedError('Pending implementation.');
+    final OutlineModule? module = _modulesByTestId[testId];
+    if (module == null) {
+      throw ArgumentError.value(testId, 'testId', 'Unknown test id');
+    }
+    for (final OutlineLesson lesson in module.lessons) {
+      for (final OutlineClass studyClass in lesson.classes) {
+        if (!isClassComplete(studyClass.id)) {
+          return PrerequisiteNotMetException(module.id, studyClass.id);
+        }
+      }
+    }
+    return null;
   }
 
   /// Returns an unmodifiable snapshot of the loaded user's module test
