@@ -8,9 +8,12 @@ import 'package:pontis/src/controller/flashcard_progress_bridge.dart';
 import 'package:pontis/src/controller/onboarding_controller.dart';
 import 'package:pontis/src/controller/pronunciation_progress_bridge.dart';
 import 'package:pontis/src/controller/speech_evaluation_controller.dart';
+import 'package:pontis/src/controller/test_progress_bridge.dart';
+import 'package:pontis/src/controller/test_scoring_controller.dart';
 import 'package:pontis/src/controller/user_progress_controller.dart';
 import 'package:pontis/src/data/demo/demo_curriculum_outline.dart';
 import 'package:pontis/src/data/demo/demo_fill_in_blank_set.dart';
+import 'package:pontis/src/data/demo/demo_module_test.dart';
 import 'package:pontis/src/data/demo/demo_progress_sync_service.dart';
 import 'package:pontis/src/data/demo/demo_pronunciation_set.dart';
 import 'package:pontis/src/data/demo/demo_speech_engine.dart';
@@ -27,12 +30,14 @@ import 'package:pontis/src/model/progress/sync_queue_manager.dart';
 import 'package:pontis/src/model/progress/user_progress_model.dart';
 import 'package:pontis/src/model/pronunciation/azure_pronunciation_assessor.dart';
 import 'package:pontis/src/model/pronunciation/speech_evaluation_model.dart';
+import 'package:pontis/src/model/test/test_scoring_model.dart';
 import 'package:pontis/src/view/app_flow_shell.dart';
 import 'package:pontis/src/view/auth_session_view.dart';
 import 'package:pontis/src/view/fill_in_blank_view.dart';
 import 'package:pontis/src/view/flashcard_view.dart';
 import 'package:pontis/src/view/onboarding_view.dart';
 import 'package:pontis/src/view/speech_evaluation_view.dart';
+import 'package:pontis/src/view/test_scoring_view.dart';
 
 /// TEMPORARY demo deck (Phase 6, Component 1). Replace when a real content
 /// source exists (getDueCards and Supabase loading are deferred).
@@ -42,10 +47,10 @@ const List<Flashcard> _demoDeck = <Flashcard>[
   Flashcard(id: 'demo-3', frontText: 'Por favor', backText: 'Please', audioUrl: ''),
 ];
 
-/// Phase 6 Components 1, 2, 3, 5, and 6 flow: auth -> onboarding -> flashcards +
-/// fill-in-the-blank (Component 2) + pronunciation (Component 3) + progress
-/// dashboard; uses DEMO ONLY auth, speech, and progress backends until
-/// Supabase exists (OV5, W4, WR5).
+/// Phase 6 Components 1, 2, 3, 4, 5, and 6 flow: auth -> onboarding ->
+/// flashcards + fill-in-the-blank (Component 2) + pronunciation (Component 3) +
+/// module test (Component 4) + progress dashboard; uses DEMO ONLY auth,
+/// speech, and progress backends until Supabase exists (OV5, W4, WR5).
 void main() {
   final InMemoryDemoAuthService demoAuth = InMemoryDemoAuthService();
   final AuthSessionModel authModel = AuthSessionModel(demoAuth, demoAuth);
@@ -143,6 +148,24 @@ void main() {
     classId: demoPronunciationClassId,
   );
 
+  // DEMO ONLY: module test t-es-1 (Phase 6 Component 4, MW2/GW6).
+  final TestScoringModel testModel =
+      TestScoringModel(prerequisiteCheck: progressModel.getTestLock);
+  final TestScoringController testController = TestScoringController()
+    ..setModel(testModel);
+  final TestScoringView testView = TestScoringView(
+    controller: testController,
+    model: testModel,
+    test: demoModuleTest(),
+    userIdProvider: () => authModel.getCurrentUser()?.id ?? '',
+  );
+  testController.setView(testView);
+  TestProgressBridge(
+    testModel: testModel,
+    progressController: progressController,
+    progressModel: progressModel,
+  );
+
   runApp(
     MaterialApp(
       title: 'Pontis',
@@ -157,6 +180,7 @@ void main() {
         outline: demoCurriculumOutline,
         fillInBlankView: fillInBlankView,
         pronunciationView: speechView,
+        moduleTestView: testView,
       ),
     ),
   );
