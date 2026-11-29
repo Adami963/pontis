@@ -244,6 +244,16 @@ class UserProgressModel extends AbstractModel {
     return _userId != null && _completedAt.containsKey(classId);
   }
 
+  /// Returns `null` when every class of the module that owns [testId] is
+  /// complete; otherwise a [PrerequisiteNotMetException] naming the module and
+  /// the first incomplete class in outline order (ruling MT2). Locked when no
+  /// user is loaded; unlocked when the module has no classes.
+  ///
+  /// Throws [ArgumentError] if [testId] is not in the outline.
+  PrerequisiteNotMetException? getTestLock(String testId) {
+    throw UnimplementedError('Pending implementation.');
+  }
+
   /// Returns an unmodifiable snapshot of the loaded user's module test
   /// attempts, oldest first (ruling L4).
   List<TestAttempt> getTestHistory() {

@@ -3,6 +3,14 @@ import 'package:pontis/src/contract/domain_contract.dart';
 
 /// MVC Model managing end-of-module competency test scoring.
 class TestScoringModel extends AbstractModel {
+  /// Optional prerequisite gate (ruling MT1): returns `null` when the test
+  /// with the given id is unlocked, otherwise the exception [startTest] throws.
+  final PrerequisiteNotMetException? Function(String testId)?
+      _prerequisiteCheck;
+
+  /// Injected clock for attempt start times (ruling MT10).
+  final DateTime Function() _clock;
+
   Test? _currentTest;
   String? _userId;
   DateTime? _startedAt;
@@ -11,7 +19,14 @@ class TestScoringModel extends AbstractModel {
   final Map<int, bool> _answers = <int, bool>{};
 
   /// Creates a [TestScoringModel].
-  TestScoringModel();
+  ///
+  /// Without [prerequisiteCheck] every test is unlocked (ruling MT1, logged
+  /// open issue). [clock] defaults to the system clock.
+  TestScoringModel({
+    PrerequisiteNotMetException? Function(String testId)? prerequisiteCheck,
+    DateTime Function()? clock,
+  })  : _prerequisiteCheck = prerequisiteCheck,
+        _clock = clock ?? DateTime.now;
 
   // OPEN ISSUE: prerequisite gating (PrerequisiteNotMetException) is not implemented; see Phase 5 report.
   /// Starts [test] for [userId] and resets test session state.
@@ -104,5 +119,56 @@ class TestScoringModel extends AbstractModel {
   /// Returns the zero-based index of the current question.
   int getCurrentQuestionIndex() {
     return _currentQuestionIndex;
+  }
+
+  // C4-1 skeleton: read-only getters (ruling MT11), implemented in 13m GREEN.
+
+  /// Returns the active test, or `null` before [startTest].
+  Test? getTest() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns the number of questions in the active test (0 if none).
+  int getQuestionCount() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns the option selected for the current question, if any.
+  AnswerOption? getSelectedOption() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns whether the current question was answered correctly, or `null`
+  /// until it is submitted (SRS-3.2.4.3-ICS-1).
+  bool? getCurrentResult() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns how many questions have been submitted in the active test.
+  int getAnsweredCount() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns whether the question index has moved past the last question.
+  bool isAtEnd() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns whether [finishTest] has completed for the active test.
+  bool isFinished() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns the attempt recorded by the last [finishTest], or `null`.
+  TestAttempt? getLastAttempt() {
+    throw UnimplementedError('Pending implementation.');
+  }
+
+  /// Returns `null` when [testId] is unlocked (or no check is injected),
+  /// otherwise the [PrerequisiteNotMetException] [startTest] would throw.
+  PrerequisiteNotMetException? getPrerequisiteLock(String testId) {
+    _prerequisiteCheck;
+    _clock;
+    throw UnimplementedError('Pending implementation.');
   }
 }
