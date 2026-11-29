@@ -7,6 +7,7 @@ import 'package:pontis/src/model/progress/user_progress_model.dart';
 
 /// MVC View for SRS 3.2.6 user progress dashboard and offline sync status.
 ///
+/// Each module section also displays the end-of-module test lock status badge.
 /// The controller, model, and curriculum outline are injected through the
 /// constructor because Flutter widgets are immutable; [setController] and
 /// [setModel] therefore throw. The widget's [State] is the [ModelListener]:
@@ -205,6 +206,10 @@ class _UserProgressViewState extends State<UserProgressView>
     final String testText = testResult == null
         ? 'Test: not taken'
         : 'Test: best ${testResult.bestScore}, ${testResult.attempts} attempts';
+    final PrerequisiteNotMetException? lock = model.getTestLock(module.testId);
+    final String lockText = lock == null
+        ? 'Test unlocked'
+        : 'Test locked: complete ${lock.uncompletedItem}';
 
     final Map<String, LessonCompletion> lessonsById =
         <String, LessonCompletion>{
@@ -245,9 +250,23 @@ class _UserProgressViewState extends State<UserProgressView>
             value: (percentComplete / 100).clamp(0.0, 1.0),
           ),
           const SizedBox(height: 4),
-          Text(
-            testText,
-            key: Key('progress_module_${module.id}_test'),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  testText,
+                  key: Key('progress_module_${module.id}_test'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  lockText,
+                  key: Key('progress_module_${module.id}_test_lock'),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
           ),
           for (int i = 0; i < module.lessons.length; i++)
             ..._buildLessonItems(
