@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run_acceptance.sh - Phase 7 acceptance gate (ruling R5).
-# Runs every integration_test/**/*_test.dart on the Linux desktop device,
+# Runs every integration_test/**/*_test.dart except perf/ (S-I9) on Linux desktop,
 # one `flutter test` per file, and fails loud on anything but a clean pass.
 # Not part of run_verify.sh. Final verification = run_verify + run_acceptance.
 # Usage: ./scripts/run_acceptance.sh [expected_test_count]
@@ -40,7 +40,7 @@ ALL_ERR="$OUT/all_err.txt"
 : > "$ALL_JSON"
 : > "$ALL_ERR"
 
-mapfile -t FILES < <(find integration_test -type f -name '*_test.dart' | LC_ALL=C sort)
+mapfile -t FILES < <(find integration_test -path integration_test/perf -prune -o -type f -name '*_test.dart' -print | LC_ALL=C sort)
 if [ "${#FILES[@]}" -eq 0 ]; then
   echo "ACCEPTANCE FAILED: no integration_test/**/*_test.dart files found"
   exit 1
