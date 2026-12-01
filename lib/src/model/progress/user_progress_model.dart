@@ -173,6 +173,19 @@ class UserProgressModel extends AbstractModel {
     _emit('recordTestAttempt');
   }
 
+  /// Purges the progress data of [userId] after account deletion
+  /// (SRS-3.2.5.3-ADE-4; rulings S-H2, S-H5).
+  ///
+  /// Discards the user's pending sync items. If [userId] is the loaded user,
+  /// also clears the loaded user, class completions, test history, passed
+  /// modules and the last sync error. Emits one `'purgeUserData'` event when
+  /// anything changed, none otherwise.
+  ///
+  /// Throws [ArgumentError] if [userId] is blank.
+  void purgeUserData(String userId) {
+    throw UnimplementedError('Pending implementation.');
+  }
+
   /// Pushes queued progress records through the sync queue.
   ///
   /// No-op with no events if already syncing or if the queue is empty. Emits

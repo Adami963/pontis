@@ -54,6 +54,14 @@ class SyncQueueManager {
     _pending.removeRange(0, n);
   }
 
+  /// Removes every pending item whose record belongs to [userId] and returns
+  /// how many were removed; the remaining items keep their order (S-H5).
+  ///
+  /// Throws [ArgumentError] if [userId] is blank.
+  int discardUserItems(String userId) {
+    throw UnimplementedError('Pending implementation.');
+  }
+
   /// Returns an unmodifiable snapshot of items awaiting synchronization.
   List<SyncQueueItem> getPendingItems() {
     return List<SyncQueueItem>.unmodifiable(_pending);
