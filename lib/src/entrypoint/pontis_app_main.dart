@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pontis/src/contract/domain_contract.dart';
+import 'package:pontis/src/controller/account_purge_bridge.dart';
 import 'package:pontis/src/controller/auth_session_controller.dart';
 import 'package:pontis/src/controller/fill_in_blank_controller.dart';
 import 'package:pontis/src/controller/fill_in_blank_progress_bridge.dart';
@@ -239,6 +240,11 @@ class PontisAppMain {
     );
     final UserProgressController progressController = UserProgressController()
       ..setModel(progressModel);
+    // ADE-4 local purge after a confirmed account deletion (S-H3).
+    AccountPurgeBridge(
+      authModel: authModel,
+      progressController: progressController,
+    );
     FlashcardProgressBridge(
       flashcardModel: flashcardModel,
       progressController: progressController,

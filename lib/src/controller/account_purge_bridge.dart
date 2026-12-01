@@ -16,17 +16,43 @@ class AccountPurgeBridge implements ModelListener {
   AccountPurgeBridge({
     required AuthSessionModel authModel,
     required UserProgressController progressController,
-  }) {
-    throw UnimplementedError('Pending implementation.');
+  })  : _authModel = authModel,
+        _progressController = progressController,
+        _rememberedUserId = _usableId(authModel.getCurrentUser()?.id) {
+    _authModel.addModelListener(this);
   }
+
+  final AuthSessionModel _authModel;
+  final UserProgressController _progressController;
+
+  /// Id of the most recently seen signed-in user; forgotten after a purge.
+  String? _rememberedUserId;
+  bool _disposed = false;
+
+  static String? _usableId(String? id) =>
+      (id == null || id.trim().isEmpty) ? null : id;
 
   @override
   void modelChanged(ModelEvent event) {
-    throw UnimplementedError('Pending implementation.');
+    if (_disposed) return;
+    final String? currentId = _authModel.getCurrentUser()?.id;
+    if (currentId != null) {
+      _rememberedUserId = _usableId(currentId);
+      return;
+    }
+    if (event.message != 'confirmAccountDeletion' || _authModel.isBusy()) {
+      return;
+    }
+    final String? purgeId = _rememberedUserId;
+    if (purgeId == null) return;
+    _rememberedUserId = null;
+    _progressController.operation('purge', purgeId);
   }
 
   /// Detaches from the auth model. Idempotent.
   void dispose() {
-    throw UnimplementedError('Pending implementation.');
+    if (_disposed) return;
+    _disposed = true;
+    _authModel.removeModelListener(this);
   }
 }

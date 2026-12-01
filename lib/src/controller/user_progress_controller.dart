@@ -8,7 +8,7 @@ import 'package:pontis/src/model/progress/user_progress_model.dart';
 ///
 /// Actions (ruling P9): 'load' (String userId), 'recordClass'
 /// (`({String classId, int completedItems})`), 'recordAttempt' ([TestAttempt]),
-/// 'sync' (fire-and-forget).
+/// 'sync' (fire-and-forget), 'purge' (non-blank String userId; S-H5).
 class UserProgressController extends AbstractController {
   /// Creates a [UserProgressController].
   UserProgressController();
@@ -50,6 +50,12 @@ class UserProgressController extends AbstractController {
         model.recordTestAttempt(parameter);
       case 'sync':
         unawaited(model.syncPendingProgress());
+      case 'purge':
+        if (parameter is! String || parameter.trim().isEmpty) {
+          throw ArgumentError.value(parameter, 'parameter',
+              "Action 'purge' requires a non-blank String userId.");
+        }
+        model.purgeUserData(parameter);
       default:
         throw UnsupportedError(
             "UserProgressController: unknown action '$action'.");

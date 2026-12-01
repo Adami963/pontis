@@ -183,7 +183,19 @@ class UserProgressModel extends AbstractModel {
   ///
   /// Throws [ArgumentError] if [userId] is blank.
   void purgeUserData(String userId) {
-    throw UnimplementedError('Pending implementation.');
+    if (userId.trim().isEmpty) {
+      throw ArgumentError.value(userId, 'userId', 'Must not be blank.');
+    }
+    bool changed = _syncQueueManager.discardUserItems(userId) > 0;
+    if (userId == _userId) {
+      _userId = null;
+      _completedAt.clear();
+      _history.clear();
+      _passedModules.clear();
+      _lastSyncError = null;
+      changed = true;
+    }
+    if (changed) _emit('purgeUserData');
   }
 
   /// Pushes queued progress records through the sync queue.

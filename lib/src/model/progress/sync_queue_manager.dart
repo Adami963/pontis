@@ -21,9 +21,12 @@ class SyncQueueManager {
 
   /// Pushes a snapshot of pending items through the sync service.
   ///
-  /// Items enqueued during the push stay pending. On any failure, the pushed
-  /// items get `retryCount + 1` in place and the error is rethrown unchanged.
-  /// Concurrent [flushQueue] calls are unsupported (ruling M2; the caller,
+  /// Batch items are tracked by identity (S-H5). On success, batch items that
+  /// are still pending are removed. On any failure, batch items that are still
+  /// pending get `retryCount + 1` in place and the error is rethrown
+  /// unchanged. Items discarded during the push are never resurrected, and
+  /// items enqueued during the push stay pending unchanged. Concurrent
+  /// [flushQueue] calls are unsupported (ruling M2; the caller,
   /// `UserProgressModel`, prevents them).
   ///
   /// Throws [SyncNetworkException] (or any error thrown by the service) if the
@@ -34,13 +37,17 @@ class SyncQueueManager {
     }
 
     final List<SyncQueueItem> batch = List<SyncQueueItem>.unmodifiable(_pending);
-    final int n = batch.length;
+    final Set<SyncQueueItem> inBatch = Set<SyncQueueItem>.identity()
+      ..addAll(batch);
 
     try {
       await _service.pushRecords(batch);
     } on Object catch (_) {
-      for (int i = 0; i < n; i++) {
+      for (int i = 0; i < _pending.length; i++) {
         final SyncQueueItem old = _pending[i];
+        if (!inBatch.contains(old)) {
+          continue;
+        }
         _pending[i] = SyncQueueItem(
           id: old.id,
           record: old.record,
@@ -51,7 +58,7 @@ class SyncQueueManager {
       rethrow;
     }
 
-    _pending.removeRange(0, n);
+    _pending.removeWhere(inBatch.contains);
   }
 
   /// Removes every pending item whose record belongs to [userId] and returns
@@ -59,7 +66,14 @@ class SyncQueueManager {
   ///
   /// Throws [ArgumentError] if [userId] is blank.
   int discardUserItems(String userId) {
-    throw UnimplementedError('Pending implementation.');
+    if (userId.trim().isEmpty) {
+      throw ArgumentError.value(userId, 'userId', 'Must not be blank.');
+    }
+    final int before = _pending.length;
+    _pending.removeWhere(
+      (SyncQueueItem item) => item.record.userId == userId,
+    );
+    return before - _pending.length;
   }
 
   /// Returns an unmodifiable snapshot of items awaiting synchronization.
