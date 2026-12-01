@@ -1,0 +1,76 @@
+# PACKET 22 (RED, Phase 7 Step 17b): ADE-4 account-deletion purge tests
+
+## Role and limits
+You are writing **tests only** for a RED step (rulings R7, S-H1..S-H12). The code under test is still stubbed, so these tests are expected to FAIL. Do not try to make them pass.
+
+- Create exactly three new files:
+  - F1 `test/unit/model/progress/user_progress_purge_test.dart`
+  - F2 `test/unit/controller/account_purge_bridge_test.dart`
+  - F3 `test/widget/pontis_app_main_purge_test.dart`
+- Do NOT modify, create or delete any other file: nothing under `lib/`, `integration_test/`, `scripts/`, `packets/`, other files under `test/`, `pubspec.yaml`, or `test/.test_manifest.sha256`. `lib/src/contract/domain_contract.dart` must never be modified.
+- You may run only: `flutter analyze --no-pub <F1> <F2> <F3>` and `flutter test --no-pub <one of F1/F2/F3>`. Never run `run_verify.sh`, `freeze_tests.sh`, `verify_frozen.sh`, `run_acceptance.sh`, or any `git` command.
+- Do not grep the SRS for IDs; the IDs below are final.
+- Read these files first and reuse their patterns (constructors, fakes, listeners), copying helpers into your file rather than importing other test files:
+  `lib/src/model/progress/sync_queue_manager.dart`, `lib/src/model/progress/user_progress_model.dart`, `lib/src/model/progress/curriculum_outline.dart`, `lib/src/model/progress/progress_sync_service.dart`, `lib/src/model/progress/completion_rules_engine.dart`, `lib/src/controller/user_progress_controller.dart`, `lib/src/controller/account_purge_bridge.dart`, `lib/src/model/auth/auth_session_model.dart`, `lib/src/model/auth/auth_service.dart`, `lib/src/model/auth/account_deletion_service.dart`, `lib/src/model/onboarding/onboarding_model.dart`, `lib/src/model/onboarding/onboarding_flow.dart`, `lib/src/entrypoint/pontis_app_main.dart`, the contract types `User`, `Session`, `TestAttempt`, `ProgressRecord`, `SyncQueueItem`, `SyncNetworkException` in `lib/src/contract/domain_contract.dart`, and the tests `test/unit/model/progress/sync_queue_manager_test.dart`, `test/unit/model/progress/user_progress_model_test.dart`, `test/unit/controller/user_progress_controller_test.dart`, `test/unit/controller/test_progress_bridge_test.dart`, `test/unit/model/auth/auth_session_model_test.dart`, `test/widget/pontis_app_main_test.dart`.
+
+## Behaviour the tests specify (rulings S-H3, S-H5)
+- `SyncQueueManager.discardUserItems(String userId)` removes every pending item whose `record.userId == userId`, keeps the other items in order, returns the number removed; a blank (empty or whitespace-only) id throws `ArgumentError`.
+- `SyncQueueManager.flushQueue()` matches the pushed batch by identity: on success it removes the batch items that are still pending; on failure it gives `retryCount + 1` only to batch items that are still pending and rethrows the same error. Items discarded during the push never come back; items enqueued during the push stay pending with their own retryCount.
+- `UserProgressModel.purgeUserData(String userId)`: blank id -> `ArgumentError`, no event, nothing changed. Otherwise it discards that user's pending sync items; if `userId` is the loaded user it also clears the loaded user, class completions, test history, passed modules and the last sync error. It emits exactly one `ModelEvent` with message `'purgeUserData'` if anything changed, none otherwise. Other users' pending items are kept. During an in-flight sync it clears the in-memory state immediately. A later `loadProgress` with the same id starts from empty progress.
+- `UserProgressController.operation('purge', userId)`: a non-blank `String` -> `model.purgeUserData(userId)` once; anything else (missing, non-String, empty, whitespace) -> `ArgumentError` with zero model calls.
+- `AccountPurgeBridge({required authModel, required progressController})` listens to the `AuthSessionModel`, remembers the current user id whenever one exists, and after an event with message `'confirmAccountDeletion'` where `isBusy()` is false and `getCurrentUser()` is null dispatches `progressController.operation('purge', <remembered id>)` once. Sign-out, cancelling and a failed erase never purge. `dispose()` detaches and may be called twice.
+- `PontisAppMain.build(config)` constructs the bridge (Step 18), so a confirmed deletion in the composed app purges progress.
+
+## Rules for every test (S-H7, R1)
+- Assert only through public getters, `ModelEvent.message` values seen by a test listener, and logs kept by your own fakes. Never read private fields.
+- Fixed clock everywhere a clock is accepted: `DateTime.utc(2026, 6, 1)`. Fake sessions expire `DateTime.utc(2027, 1, 1)`.
+- No timers and no real waiting: no `Future.delayed`, no `Timer`, no `DateTime.now`, no `pumpAndSettle`, no `skip:`, no `findsWidgets`. Fakes complete immediately or through a `Completer` the test controls.
+- In widget tests use `await tester.pump()` only.
+- Each test name starts with its ID exactly as listed below and is copied verbatim. `group()` labels are exactly the plain labels given below and contain no ID.
+- Unit tests may call model mutators to arrange state; that is allowed outside acceptance tests.
+- Analyzer must report no issues for the three files.
+
+## Shared test fixtures
+- Unit-test curriculum outline (F1, F2): build it with the real constructors from `curriculum_outline.dart`, following `user_progress_model_test.dart`: one module id `'m1'`, languageCode `'es'`, testId `'t1'`, one lesson `'l1'` with two classes `'c1'` and `'c2'`, both classType `'flashcard'`, itemCount `1`.
+- Sync service fake (F1, F2, F3): a class implementing `ProgressSyncService` that logs every pushed batch (list of item ids and record userIds) and can be set to (a) succeed immediately, (b) fail immediately with `SyncNetworkException`, or (c) return a `Future` from a test-held `Completer` (gated).
+- Queue item helper (F1): build `SyncQueueItem`s whose `ProgressRecord.userId` is the given user and whose id is the given short id (`'a'`, `'b'`, ...); follow `sync_queue_manager_test.dart` for the constructors.
+- Auth fake (F2, F3): one class implementing both `AuthService` and `AccountDeletionService` (pattern: `_RecordingAuthAndDeletionFake` in `pontis_app_main_test.dart`): signUp/signIn return user id `'u1'` and a session expiring 2027-01-01; it logs erased user ids; a flag makes `eraseAccount` throw `Exception('erase failed')`.
+- Test listener: a `ModelListener` that records `event.message` in a list.
+
+## F1 `test/unit/model/progress/user_progress_purge_test.dart` (10 tests)
+`group('sync queue discard', ...)`:
+1. `CONTRACT-P7-H1: discardUserItems removes only the given user's items, keeps the others in order and returns the count` — enqueue a(u1), b(u2), c(u1), d(u2); `discardUserItems('u1')` returns 2; pending ids are `['b', 'd']`.
+2. `CONTRACT-P7-H2: discardUserItems with no matching items returns 0 and leaves the queue unchanged; a blank userId throws ArgumentError` — enqueue a(u1); `discardUserItems('u9')` returns 0; ids `['a']`; `''` and `'   '` throw `ArgumentError`; ids still `['a']`.
+3. `CONTRACT-P7-H3: items discarded during a successful in-flight flush are not resurrected and items enqueued during the push stay pending` — gated service; enqueue a(u1), b(u2); start `flushQueue()` without awaiting; `discardUserItems('u1')` returns 1; enqueue c(u2); complete the gate; await the flush; pending ids `['c']`; the logged batch ids are `['a', 'b']`.
+4. `CONTRACT-P7-H4: on a failed in-flight flush only surviving batch items get retryCount + 1 and the error is rethrown` — gated service; enqueue a(u1), b(u2); start `flushQueue()`; `discardUserItems('u1')`; enqueue c(u2); complete the gate with a `SyncNetworkException`; the flush future completes with that `SyncNetworkException`; pending ids `['b', 'c']` with retryCounts `[1, 0]`.
+
+`group('progress purge', ...)` (real `UserProgressModel`, real `SyncQueueManager`, real `CompletionRulesEngine`, the unit outline, fixed clock):
+5. `SRS-3.2.5.3-ADE-4: purgeUserData for the loaded user clears progress, history, sync queue items and last sync error with one purgeUserData event` — loadProgress('u1'); recordClassProgress('c1', 1); recordTestAttempt(passed attempt for 't1' by 'u1', score 100); `await syncPendingProgress()` with the service failing so `getLastSyncError()` is not null and pending is 2 (assert these preconditions); add the listener; `purgeUserData('u1')`; events `['purgeUserData']`; `getUserProgress()` null; `getPendingSyncCount()` 0; `getTestHistory()` empty; `isClassComplete('c1')` false; `getOverallPercent()` 0.0; `getTestLock('t1')` not null; `getLastSyncError()` null; `isSyncing()` false.
+6. `CONTRACT-P7-H5: purgeUserData for a user who is not loaded discards only that user's queued items and keeps the loaded user's progress` — loadProgress('u1'); record c1; loadProgress('u2'); record c2 (pending 2); listener; `purgeUserData('u1')`; events `['purgeUserData']`; pending 1; `getUserProgress()!.userId` is `'u2'`; `isClassComplete('c2')` true; then `await syncPendingProgress()` with a succeeding service and the logged batch record userIds are `['u2']`.
+7. `CONTRACT-P7-H6: purgeUserData with nothing to purge emits no event and changes nothing` — fresh model + listener: `purgeUserData('u1')` -> no events, `getUserProgress()` null, pending 0; then loadProgress('u2'), record c1, clear the recorded events, `purgeUserData('u1')` -> no events, pending 1, loaded user still `'u2'`.
+8. `CONTRACT-P7-H7: after purgeUserData the same user can load again and starts with empty progress` — loadProgress('u1'); record c1; `purgeUserData('u1')`; listener; loadProgress('u1') -> events `['loadProgress']`; userId `'u1'`; `isClassComplete('c1')` false; history empty; pending 0.
+9. `CONTRACT-P7-H8: purgeUserData during an in-flight sync clears progress at once and the completed push leaves nothing pending` — gated service; loadProgress('u1'); record c1 and c2 (pending 2); start `syncPendingProgress()` without awaiting; `isSyncing()` true; `purgeUserData('u1')`; immediately `getUserProgress()` null and pending 0; complete the gate; await; pending 0; `isSyncing()` false; `getLastSyncError()` null.
+10. `CONTRACT-P7-H9: purgeUserData with a blank userId throws ArgumentError and emits no event` — loadProgress('u1'); record c1; listener; `''` and `'   '` throw `ArgumentError`; no events; pending 1; userId `'u1'`.
+
+## F2 `test/unit/controller/account_purge_bridge_test.dart` (7 tests)
+`group('progress controller purge action', ...)` — a spy subclass of `UserProgressModel` (real constructor arguments) that overrides `purgeUserData` to record calls without calling super; inject it with `setModel`:
+11. `REQ-CTRL-PROG-11: action 'purge' with a userId calls model.purgeUserData(userId) once` — `operation('purge', 'u1')`; recorded calls exactly `['u1']`.
+12. `REQ-CTRL-PROG-12: action 'purge' without a non-blank String userId throws ArgumentError with zero model calls` — `operation('purge')`, `operation('purge', 42)`, `operation('purge', '')`, `operation('purge', '   ')` each throw `ArgumentError`; zero recorded calls.
+
+`group('account purge bridge', ...)` — real `AuthSessionModel(fake, fake, clock: fixed)`, real `UserProgressModel` (unit outline, succeeding sync fake, fixed clock), real `UserProgressController` with that model. Construct the bridge BEFORE signing in. Arrange helper: `await auth.signUp('purge@pontis.test', 'secret123')`; `controller.operation('load', 'u1')`; `controller.operation('recordClass', (classId: 'c1', completedItems: 1))`; assert pending 1 and loaded user `'u1'`.
+13. `SRS-3.2.5.3-ADE-4: a confirmed account deletion purges the deleted user's progress and pending sync items` — arrange; `requestAccountDeletion()`; `await confirmAccountDeletion()`; `isAuthenticated()` false; fake erased ids `['u1']`; `getUserProgress()` null; pending 0.
+14. `CONTRACT-P7-H10: signing out keeps the cached progress and pending sync items` — arrange; `await signOut()`; `isAuthenticated()` false; loaded user `'u1'`; pending 1.
+15. `CONTRACT-P7-H11: cancelling a deletion does not purge progress` — arrange; `requestAccountDeletion()`; `cancelAccountDeletion()`; `isPendingDeletion()` false; loaded user `'u1'`; pending 1.
+16. `CONTRACT-P7-H11: a failed server erase keeps the user signed in and does not purge progress` — erase fails; arrange; request; `await confirmAccountDeletion()`; `getLastError()` not null; `isAuthenticated()` true; loaded user `'u1'`; pending 1.
+17. `CONTRACT-P7-H12: after dispose a confirmed deletion no longer purges and dispose is idempotent` — arrange; `bridge.dispose()` twice (no throw on the second call); request; `await confirmAccountDeletion()`; `isAuthenticated()` false; loaded user still `'u1'`; pending 1.
+
+## F3 `test/widget/pontis_app_main_purge_test.dart` (2 tests)
+`group('composed app account purge', ...)`. Build with `PontisAppMain.build(PontisAppConfig(authDelay: Duration.zero, authService: <auth fake>, progressSyncService: <succeeding sync fake>, speechLatency: Duration.zero, denyFirstMicStartAtPhraseIndex: null, clock: () => DateTime.utc(2026, 6, 1)))` (the auth fake also serves as the deletion service through the existing fallback). `await tester.pumpWidget(wiring.app); await tester.pump();`. Arrange helper: `await wiring.authModel.signUp('purge@pontis.test', 'secret123'); await tester.pump();` then onboarding via `wiring.onboardingModel`: `selectLanguage('es')`, `nextStep()` until the final step (bounded loop, read `onboarding_flow.dart` for the step count), `completeOnboarding()`, `await tester.pump();`; assert `wiring.progressModel.getUserProgress()!.userId` is `'u1'` (the shell loaded progress); `wiring.progressModel.recordClassProgress('c-es-1', 3)`; assert pending 1.
+18. `SRS-3.2.5.3-ADE-4: in the composed app a confirmed deletion signs the user out, shows the sign-in form and purges progress` — arrange; `wiring.authModel.requestAccountDeletion()`; `await wiring.authModel.confirmAccountDeletion()`; `await tester.pump()`; `find.byKey(const Key('btn_sign_in'))` finds one widget; `isAuthenticated()` false; fake erased ids `['u1']`; `getUserProgress()` null; `getPendingSyncCount()` 0.
+19. `CONTRACT-P7-H13: in the composed app signing out keeps cached progress, and a later confirmed deletion purges it` — arrange; `await wiring.authModel.signOut()`; `await tester.pump()`; `btn_sign_in` found once; loaded user `'u1'`; pending 1; `await wiring.authModel.signIn('purge@pontis.test', 'secret123')`; `await tester.pump()`; request; `await confirmAccountDeletion()`; `await tester.pump()`; `getUserProgress()` null; pending 0.
+
+## Expected RED result (do not "fix" it)
+Run each file once with `flutter test --no-pub <file>` and report the counts. Expected: 0 passing tests across the 19; tests fail with `UnimplementedError` (stubs), the controller's `UnsupportedError` for the unknown `'purge'` action, or an expectation mismatch (composed app not yet wiring the bridge). If any of the 19 tests PASSES, or fails for any other reason (compile error, missing key, wrong constructor), fix the TEST so it follows this packet, never `lib/`.
+
+## Report
+List the three files with line counts, the analyzer result, and for each file the pass/fail counts and the first line of each failure message. Then stop.
