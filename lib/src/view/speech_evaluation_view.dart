@@ -296,8 +296,9 @@ class _SpeechEvaluationViewState extends State<SpeechEvaluationView>
                 children: <Widget>[
                   ElevatedButton(
                     key: const Key('btn_next'),
+                    // Issue 34 (S-K4): keep Next enabled if already completed.
                     onPressed: (status == SpeechSessionStatus.idle &&
-                            result?.passed == true)
+                            (result?.passed == true || completed > index))
                         ? () => _dispatch('next')
                         : null,
                     child: const Text('Next phrase'),
