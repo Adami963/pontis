@@ -1,0 +1,75 @@
+stateDiagram-v2
+%% Title: Pontis Offline Sync Queue Statechart
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager._pending
+[*] --> Empty : initial (_pending.isEmpty && !_syncing)
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager._pending
+state "Empty (_pending.isEmpty && !_syncing)" as Empty
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.getPendingItems
+state "ItemsPending (_pending.isNotEmpty && !_syncing)" as ItemsPending
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel._syncing
+state "Flushing (await _service.pushRecords(batch); _syncing == true)" as Flushing
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+state "FlushSucceeded (_pending.removeWhere(inBatch.contains); _syncing = false)" as FlushSucceeded
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel._lastSyncError
+state "FlushFailed (retryCount + 1 for surviving inBatch items; _syncing = false)" as FlushFailed
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.syncPendingProgress
+Empty --> Empty : syncPendingProgress() [_syncing || getPendingItems().isEmpty] || flushQueue() [_pending.isEmpty]
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.enqueue
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel._enqueue
+Empty --> ItemsPending : enqueue(item) [_pending.add(item); no dedupe]
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.enqueue
+ItemsPending --> ItemsPending : enqueue(item) [_pending.add(item); no dedupe]
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.discardUserItems
+ItemsPending --> ItemsPending : discardUserItems(userId) [userId not blank && _pending.isNotEmpty after remove]
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.discardUserItems
+ItemsPending --> Empty : discardUserItems(userId) [userId not blank && _pending.isEmpty after remove]
+
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.syncPendingProgress
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+ItemsPending --> Flushing : syncPendingProgress() [!_syncing && getPendingItems().isNotEmpty] || flushQueue() [_pending.isNotEmpty]
+
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.syncPendingProgress
+Flushing --> Flushing : syncPendingProgress() [_syncing] || enqueue(item) || discardUserItems(userId) [userId not blank]
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+%% src: lib/src/model/progress/progress_sync_service.dart ProgressSyncService.pushRecords
+Flushing --> FlushSucceeded : _service.pushRecords(batch) completes normally
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+%% src: lib/src/model/progress/progress_sync_service.dart ProgressSyncService.pushRecords
+Flushing --> FlushFailed : _service.pushRecords(batch) throws (e.g. SyncNetworkException)
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+FlushSucceeded --> Empty : [_pending.isEmpty]
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+FlushSucceeded --> ItemsPending : [_pending.isNotEmpty (enqueued during push)]
+
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+FlushFailed --> ItemsPending : [_pending.isNotEmpty]
+%% src: lib/src/model/progress/sync_queue_manager.dart SyncQueueManager.flushQueue
+FlushFailed --> Empty : [_pending.isEmpty (all batch items discarded during push)]
+
+note right of Flushing
+  Code facts & deferred features (docs/phase7_deferral_log.md):
+  Retry counter only (SyncQueueItem.retryCount): NO dead-letter queue, NO max retries, NO exponential backoff.
+  NO connectivity detection, NO automatic reconnect or auto-sync (N-B1); flushing is triggered explicitly.
+  Concurrent flushQueue is unsupported (prevented by UserProgressModel._syncing); enqueue has no dedupe (issue 23).
+  Queue is in-memory per app run; local DB & ProgressRepository (stubs 11-13, issues 25-26) are deferred.
+  App uses DemoProgressSyncService (failFirstPushes defaults to 1).
+end note

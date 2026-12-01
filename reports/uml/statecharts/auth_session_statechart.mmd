@@ -1,0 +1,112 @@
+stateDiagram-v2
+%% Title: Pontis Authentication & Account Deletion Statechart
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel
+[*] --> SignedOut : initial (_currentUser == null, _currentSession == null, !_busy, !_pendingDeletion)
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._clearLocal
+state "SignedOut (!isAuthenticated(), !_busy, _lastError == null)" as SignedOut
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._run
+state "SigningIn (_busy == true; signIn or signUp)" as SigningIn
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._lastError
+state "SignInFailed (!isAuthenticated(), !_busy, _lastError != null)" as SignInFailed
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.resetPassword
+state "ResettingPassword (_busy == true; resetPassword)" as ResettingPassword
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.isAuthenticated
+state "SignedIn (isAuthenticated() == true, !_busy, !_pendingDeletion)" as SignedIn
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/contract/domain_contract.dart Session.isValid
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.isAuthenticated
+state "SessionExpired (_currentSession != null && !_currentSession.isValid)" as SessionExpired
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signOut
+state "SigningOut (_busy == true; signOut)" as SigningOut
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._pendingDeletion
+state "PendingDeletion (isAuthenticated(), _pendingDeletion == true, !_busy)" as PendingDeletion
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.confirmAccountDeletion
+state "ErasingAccountServerSide (_busy == true; eraseAccount -> signOut -> _clearLocal)" as ErasingAccountServerSide
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/controller/account_purge_bridge.dart AccountPurgeBridge.modelChanged
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+state "LocalPurging (AccountPurgeBridge -> UserProgressModel.purgeUserData)" as LocalPurging
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signIn
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signUp
+SignedOut --> SigningIn : signIn / signUp [!_busy && !isAuthenticated()]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.resetPassword
+SignedOut --> ResettingPassword : resetPassword(email) [!_busy]
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signIn
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signUp
+SignInFailed --> SigningIn : signIn / signUp [!_busy && !isAuthenticated()]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.resetPassword
+SignInFailed --> ResettingPassword : resetPassword(email) [!_busy]
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._run
+ResettingPassword --> SignedOut : resetPassword succeeds [_lastError == null, !_busy]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._run
+ResettingPassword --> SignInFailed : resetPassword throws Exception [_lastError = error, !_busy]
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signIn
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signUp
+%% src: lib/src/data/demo/in_memory_demo_auth_service.dart InMemoryDemoAuthService.signIn
+SigningIn --> SignedIn : _authService returns AuthResult [_currentUser & _currentSession set, !_busy]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel._run
+SigningIn --> SignInFailed : _authService throws Exception [_lastError = error, !_busy]
+
+%% src: lib/src/contract/domain_contract.dart Session.isValid
+%% src: lib/src/data/demo/in_memory_demo_auth_service.dart InMemoryDemoAuthService.signIn
+SignedIn --> SessionExpired : _clock() >= _currentSession.expiresAt
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signOut
+SignedIn --> SigningOut : signOut() [!_busy && _currentSession != null]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.requestAccountDeletion
+SignedIn --> PendingDeletion : requestAccountDeletion() [!_busy && !_pendingDeletion && isAuthenticated()]
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signIn
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signUp
+SessionExpired --> SigningIn : signIn / signUp [!_busy && !isAuthenticated()]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signOut
+SessionExpired --> SigningOut : signOut() [!_busy && _currentSession != null]
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.signOut
+SigningOut --> SignedOut : finally _clearLocal(), !_busy
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.cancelAccountDeletion
+PendingDeletion --> SignedIn : cancelAccountDeletion() [!_busy && _pendingDeletion]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.confirmAccountDeletion
+PendingDeletion --> ErasingAccountServerSide : confirmAccountDeletion() [!_busy && _pendingDeletion && isAuthenticated() && _currentUser != null]
+
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.confirmAccountDeletion
+%% src: lib/src/controller/account_purge_bridge.dart AccountPurgeBridge.modelChanged
+ErasingAccountServerSide --> PendingDeletion : eraseAccount throws Exception [_lastError = error, !_busy; no purge]
+%% src: lib/src/model/auth/auth_session_model.dart AuthSessionModel.confirmAccountDeletion
+%% src: lib/src/model/auth/account_deletion_service.dart AccountDeletionService.eraseAccount
+ErasingAccountServerSide --> LocalPurging : eraseAccount succeeds -> signOut (errors ignored) -> _clearLocal(), !_busy
+%% src: lib/src/controller/account_purge_bridge.dart AccountPurgeBridge.modelChanged
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+LocalPurging --> SignedOut : AccountPurgeBridge dispatches 'purge' -> purgeUserData(userId)
+
+note right of SignedIn
+  Code facts & deferred features (docs/phase7_deferral_log.md):
+  AuthSessionModel has no state enum; all states are derived from fields.
+  App auth backend is DEMO ONLY (InMemoryDemoAuthService); Supabase UserRepository (stubs 18-20) is deferred.
+  No offline-session or credential-refresh logic exists; every run starts signed out (issue 26, S-J1).
+  Deletion UI exists in AuthSessionView, though unreachable in AppFlowShell once authenticated (O-H1).
+  Onboarding, FSRS reviews, and TestScoringModel._lastAttempt survive deletion in memory (O-H2..O-H4).
+end note

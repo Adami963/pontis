@@ -1,0 +1,103 @@
+stateDiagram-v2
+%% Title: Pontis Module Test Gating, Session & Attempt Recording Statechart
+
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.getPrerequisiteLock
+[*] --> TestLocked : _prerequisiteCheck(testId) != null
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.TestScoringModel
+[*] --> TestUnlocked : _prerequisiteCheck == null || getTestLock(testId) == null
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+state "TestLocked (PrerequisiteNotMetException)" as TestLocked
+note right of TestLocked
+  TestScoringView._buildIntro reads getPrerequisiteLock
+  when built; it does not live-unlock while open
+  (reopening or rebuilding refreshes the lock check).
+  Deferred (docs/phase7_deferral_log.md):
+  Issue 40: TestScoringModel without prerequisiteCheck is an open gate
+  (only PontisAppMain.build injects UserProgressModel.getTestLock).
+  Issue 38: per-question responses are not persisted in TestAttempt.
+end note
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.startTest
+state "TestUnlocked (_currentTest == null, lock == null)" as TestUnlocked
+
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.startTest
+TestLocked --> TestLocked : startTest(test, userId) [throws PrerequisiteNotMetException]
+%% src: lib/src/view/test_scoring_view.dart _TestScoringViewState._buildIntro
+TestLocked --> TestUnlocked : all module classes complete [refreshed on view rebuild / reopen]
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+TestUnlocked --> TestLocked : purgeUserData(userId) || loadProgress(newUserId)
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel
+state "TestSession (_currentTest != null && !_finished)" as TestSession {
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel._selectedOption
+  state "QuestionUnselected (_selectedOption == null, getCurrentResult() == null)" as QuestionUnselected
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.selectOption
+  state "OptionSelected (_selectedOption != null, getCurrentResult() == null)" as OptionSelected
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.submitCurrentAnswer
+  state "QuestionScored (_answers.containsKey(index), getCurrentResult() != null)" as QuestionScored
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.isAtEnd
+  state "AtEndOfQuestions (isAtEnd() == true, index == questions.length)" as AtEndOfQuestions
+
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.selectOption
+  QuestionUnselected --> OptionSelected : selectOption(option)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.selectOption
+  OptionSelected --> OptionSelected : selectOption(otherOption) [replaces prior selection]
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.submitCurrentAnswer
+  OptionSelected --> QuestionScored : submitCurrentAnswer() [records _answers[index], keeps _selectedOption]
+
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.nextQuestion
+  QuestionUnselected --> QuestionUnselected : nextQuestion() [index + 1 < questions.length]
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.nextQuestion
+  QuestionUnselected --> AtEndOfQuestions : nextQuestion() [index + 1 == questions.length]
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.nextQuestion
+  OptionSelected --> QuestionUnselected : nextQuestion() [index + 1 < questions.length]
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.nextQuestion
+  OptionSelected --> AtEndOfQuestions : nextQuestion() [index + 1 == questions.length]
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.nextQuestion
+  QuestionScored --> QuestionUnselected : nextQuestion() [index + 1 < questions.length]
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.nextQuestion
+  QuestionScored --> AtEndOfQuestions : nextQuestion() [index + 1 == questions.length]
+}
+
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.startTest
+TestUnlocked --> QuestionUnselected : startTest(test, userId) [questions.isNotEmpty && userId not blank && 1 correct option/question]
+
+%% DERIVED STATE (no enum in code)
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.finishTest
+state "AttemptScored (_finished == true, _lastAttempt != null)" as AttemptScored {
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.finishTest
+  state "AttemptPassed (score >= test.passingScore; DEMO == 70)" as AttemptPassed
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.finishTest
+  state "AttemptFailed (score < test.passingScore)" as AttemptFailed
+  %% DERIVED STATE (no enum in code)
+  %% src: lib/src/controller/test_progress_bridge.dart TestProgressBridge.modelChanged
+  %% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.recordTestAttempt
+  state "AttemptRecorded (_history.add, _enqueue, _passedModules.add if passed)" as AttemptRecorded
+
+  %% src: lib/src/controller/test_progress_bridge.dart TestProgressBridge.modelChanged
+  AttemptPassed --> AttemptRecorded : TestProgressBridge.modelChanged [_progressModel.getUserProgress() != null]
+  %% src: lib/src/controller/test_progress_bridge.dart TestProgressBridge.modelChanged
+  AttemptFailed --> AttemptRecorded : TestProgressBridge.modelChanged [_progressModel.getUserProgress() != null]
+}
+
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.finishTest
+TestSession --> AttemptPassed : finishTest() [score >= test.passingScore]
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.finishTest
+TestSession --> AttemptFailed : finishTest() [score < test.passingScore]
+
+%% src: lib/src/model/test/test_scoring_model.dart TestScoringModel.startTest
+%% src: lib/src/view/test_scoring_view.dart _TestScoringViewState._buildFinished
+AttemptScored --> QuestionUnselected : startTest(test, userId) [retake; getPrerequisiteLock(test.id) == null]
+%% src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+AttemptScored --> TestLocked : purgeUserData(userId) || loadProgress(newUserId) [getPrerequisiteLock(test.id) != null]

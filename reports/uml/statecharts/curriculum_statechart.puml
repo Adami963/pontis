@@ -1,0 +1,128 @@
+@startuml
+title Pontis Curriculum Completion & Test Unlock Statechart
+skinparam shadowing false
+
+' DEVIATION: Packet asks for (not started, in progress, complete) for class, lesson, and module.
+' In code, StudyClass has NO "in progress" state in UserProgressModel or UserProgressView._buildLessonItems:
+' UserProgressModel._completedAt stores only completed class ids, and recordClassProgress returns early
+' without state change when completedItems < itemCount. Partial counts live only inside component
+' models/bridges (FlashcardProgressBridge, FillInBlankProgressBridge, PronunciationProgressBridge).
+
+' src: lib/src/model/progress/user_progress_model.dart UserProgressModel
+state "Class Lifecycle (per StudyClass)" as ClassLifecycle {
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.isClassComplete
+  state "ClassNotStarted\n(isClassComplete == false)" as ClassNotStarted
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel._completedAt
+  state "ClassComplete\n(sticky per user load)" as ClassComplete
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  [*] --> ClassNotStarted : loadProgress(userId)
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.recordClassProgress
+  ClassNotStarted --> ClassNotStarted : recordClassProgress(classId, n)\n[!ruleComplete(n, itemCount)]\n(no state mutation)
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isFlashcardClassComplete
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isFillInBlankClassComplete
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isPronunciationClassComplete
+  ClassNotStarted --> ClassComplete : recordClassProgress(classId, n)\n[ruleComplete: flashcard ratingsCount >= totalCards\n|| fillInBlank submittedCount >= totalExercises\n|| pronunciation evaluatedCount >= totalPhrases]
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.recordClassProgress
+  ClassComplete --> ClassComplete : recordClassProgress(classId, n)\n[sticky: _completedAt.containsKey(classId)]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  ClassComplete --> ClassNotStarted : loadProgress(newUserId) [user switched]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+  ClassComplete --> ClassNotStarted : purgeUserData(userId) [userId == _userId]
+}
+
+' src: lib/src/model/progress/user_progress_model.dart UserProgressModel._buildLessonCompletion
+state "Lesson Rollup Lifecycle (per OutlineLesson)" as LessonLifecycle {
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/view/user_progress_view.dart _UserProgressViewState._lessonBadgeText
+  state "LessonNotStarted\n(0 classes complete)" as LessonNotStarted
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/view/user_progress_view.dart _UserProgressViewState._lessonBadgeText
+  state "LessonInProgress\n(some classes complete)" as LessonInProgress
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isLessonComplete
+  state "LessonComplete\n(isLessonComplete(true))" as LessonComplete
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel._buildLessonCompletion
+  [*] --> LessonNotStarted : loadProgress(userId)\n[lesson.classes.isNotEmpty]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel._buildLessonCompletion
+  [*] --> LessonComplete : loadProgress(userId)\n[lesson.classes.isEmpty -> allClassesComplete == true]
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel._buildLessonCompletion
+  LessonNotStarted --> LessonInProgress : child ClassComplete\n[!allClassesComplete]
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isLessonComplete
+  LessonNotStarted --> LessonComplete : child ClassComplete\n[allClassesComplete == true]
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isLessonComplete
+  LessonInProgress --> LessonComplete : last child ClassComplete\n[allClassesComplete == true]
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  LessonInProgress --> LessonNotStarted : loadProgress(newUserId)
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+  LessonInProgress --> LessonNotStarted : purgeUserData(userId) [userId == _userId]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  LessonComplete --> LessonNotStarted : loadProgress(newUserId)
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+  LessonComplete --> LessonNotStarted : purgeUserData(userId) [userId == _userId]
+}
+
+' src: lib/src/model/progress/user_progress_model.dart UserProgressModel._buildModuleCompletion
+state "Module & Test Unlock Lifecycle (per OutlineModule)" as ModuleLifecycle {
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/view/user_progress_view.dart _UserProgressViewState._moduleBadgeText
+  state "ModuleNotStarted\n(no class complete, no test attempt,\ngetTestLock != null)" as ModuleNotStarted
+
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/view/user_progress_view.dart _UserProgressViewState._moduleBadgeText
+  state "ModuleInProgress" as ModuleInProgress {
+    ' DERIVED STATE (no enum in code)
+    ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+    state "ModuleTestLocked\n(getTestLock returns PrerequisiteNotMetException)" as ModuleTestLocked
+    ' DERIVED STATE (no enum in code)
+    ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+    state "ModuleTestUnlocked\n(getTestLock returns null;\nall module classes complete)" as ModuleTestUnlocked
+
+    ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+    ModuleTestLocked --> ModuleTestUnlocked : all module classes complete\n[for all c in module: isClassComplete(c.id)]
+    ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.recordTestAttempt
+    ModuleTestUnlocked --> ModuleTestUnlocked : recordTestAttempt(attempt)\n[!attempt.passed]
+  }
+
+  ' DERIVED STATE (no enum in code)
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isModuleComplete
+  state "ModuleComplete\n(isModuleComplete(true);\nmodule.id in _passedModules)" as ModuleComplete
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  [*] --> ModuleNotStarted : loadProgress(userId)\n[module has incomplete classes]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+  [*] --> ModuleTestUnlocked : loadProgress(userId)\n[module has 0 classes]
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.recordClassProgress
+  ModuleNotStarted --> ModuleTestLocked : first class complete\n[remaining incomplete classes > 0]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.getTestLock
+  ModuleNotStarted --> ModuleTestUnlocked : sole module class complete\n[all module classes complete]
+
+  ' src: lib/src/model/progress/completion_rules_engine.dart CompletionRulesEngine.isModuleComplete
+  ModuleTestUnlocked --> ModuleComplete : recordTestAttempt(attempt)\n[isModuleComplete(attempt.passed) == true]
+
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  ModuleInProgress --> ModuleNotStarted : loadProgress(newUserId)
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+  ModuleInProgress --> ModuleNotStarted : purgeUserData(userId) [userId == _userId]
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.loadProgress
+  ModuleComplete --> ModuleNotStarted : loadProgress(newUserId)
+  ' src: lib/src/model/progress/user_progress_model.dart UserProgressModel.purgeUserData
+  ModuleComplete --> ModuleNotStarted : purgeUserData(userId) [userId == _userId]
+}
+
+note bottom of ModuleLifecycle
+  Deferred features (docs/phase7_deferral_log.md):
+  - Progress persistence is deferred (issue 26; ProgressRepository stubs 11-13):
+    all completion state in UserProgressModel is in-memory per app run.
+  - CurriculumOutline duplicate-id validation (issue 21), curriculum *Class stubs (21-29),
+    and ProgressReport stubs (32-33) are deferred.
+end note
+@enduml
