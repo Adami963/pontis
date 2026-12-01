@@ -1,4 +1,4 @@
-/// DEMO ONLY: Spanish 1 module test (t-es-1) for lib/main.dart (rulings MW2, TV6).
+/// DEMO ONLY: Spanish 1 module test (t-es-1) for the composition root (rulings MW2, TV6).
 ///
 /// Temporary demonstration data, never used by tests. Replace when real test
 /// content is loaded. passingScore 70 is a DEMO data choice: SRS HCR-5 states

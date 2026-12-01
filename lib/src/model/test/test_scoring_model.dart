@@ -34,8 +34,8 @@ class TestScoringModel extends AbstractModel {
   /// `'startTest'`.
   ///
   /// Throws [PrerequisiteNotMetException] if the prerequisite gate rejects
-  /// [test.id] (ruling MT1).
-  /// Throws [ArgumentError] if [test.questions] is empty, [userId] is blank,
+  /// `test.id` (ruling MT1).
+  /// Throws [ArgumentError] if `test.questions` is empty, [userId] is blank,
   /// or any question does not have exactly one correct option (ruling MT5).
   void startTest(Test test, String userId) {
     final PrerequisiteNotMetException? lock =

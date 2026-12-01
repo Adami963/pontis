@@ -7,8 +7,8 @@ import 'package:pontis/src/model/progress/user_progress_model.dart';
 /// [UserProgressController] class recording (SRS 3.2.6.2 SR-1, 3.2.6.3 PCR-1;
 /// ruling W3).
 ///
-/// DEMO deck-to-class mapping is configured in `lib/main.dart` (temporary,
-/// open issue 8).
+/// DEMO deck-to-class mapping is configured in the composition root
+/// (`lib/src/entrypoint/pontis_app_main.dart`).
 class FlashcardProgressBridge implements ModelListener {
   final FlashcardModel _flashcardModel;
   final UserProgressController _progressController;
