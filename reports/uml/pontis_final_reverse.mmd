@@ -1,0 +1,707 @@
+classDiagram
+class Language
+Language : +name String
+Language : +code String
+
+class Module
+Module : +title String
+Module : +order int
+
+class Lesson
+Lesson : +title String
+Lesson : +order int
+
+class StudyClass
+<<abstract>> StudyClass
+StudyClass : +title String
+StudyClass : +order int
+StudyClass : +classType String
+StudyClass : +start()* void
+StudyClass : +isComplete()* bool
+
+class Flashcard
+Flashcard : +id String
+Flashcard : +frontText String
+Flashcard : +backText String
+Flashcard : +audioUrl String
+
+class CardReview
+CardReview : +cardId String
+CardReview : +reviewedAt DateTime
+CardReview : +rating Rating
+CardReview o-- Rating
+CardReview : +stability double
+CardReview : +difficulty double
+CardReview : +dueDate DateTime
+
+class Blank
+Blank : +position int
+Blank : +correctAnswer String
+Blank : +acceptedAlternatives List~String~
+
+class Sentence
+Sentence : +text String
+Sentence : +translation String
+Sentence : +languageCode String
+Sentence : +blanks List~Blank~
+
+class WordTile
+WordTile : +id String
+WordTile : +text String
+WordTile : +isDistractor bool
+
+class FillInBlankExercise
+FillInBlankExercise : +id String
+FillInBlankExercise : +prompt String
+FillInBlankExercise : +hint String
+FillInBlankExercise : +sentence Sentence
+FillInBlankExercise o-- Sentence
+
+class PronunciationResult
+PronunciationResult : +score double
+PronunciationResult : +recognizedText String
+PronunciationResult : +feedback String
+PronunciationResult : +passed bool
+
+class PronunciationExercise
+PronunciationExercise : +phrase String
+PronunciationExercise : +referenceAudioUrl String
+
+class AudioClip
+AudioClip : +url String
+AudioClip : +durationSeconds int
+AudioClip : +source ContentSource
+AudioClip o-- ContentSource
+
+class ImageAsset
+ImageAsset : +url String
+ImageAsset : +altText String
+ImageAsset : +source ContentSource
+ImageAsset o-- ContentSource
+
+class Phrase
+Phrase : +id String
+Phrase : +text String
+Phrase : +translation String
+Phrase : +languageCode String
+
+class AnswerOption
+AnswerOption : +text String
+AnswerOption : +isCorrect bool
+
+class Question
+<<abstract>> Question
+Question : +id String
+Question : +prompt String
+Question : +options List~AnswerOption~
+Question : +checkAnswer() bool
+
+class ImageQuestion
+ImageQuestion : +imageUrl String
+Question <|-- ImageQuestion
+
+class SimulationQuestion
+SimulationQuestion : +scenarioText String
+Question <|-- SimulationQuestion
+
+class AudioQuestion
+AudioQuestion : +audioUrl String
+Question <|-- AudioQuestion
+
+class Test
+Test : +id String
+Test : +title String
+Test : +passingScore int
+Test : +questions List~Question~
+Test : +getQuestions() List<Question>
+
+class TestAttempt
+TestAttempt : +id String
+TestAttempt : +testId String
+TestAttempt : +userId String
+TestAttempt : +startedAt DateTime
+TestAttempt : +score int
+TestAttempt : +passed bool
+
+class User
+User : +id String
+User : +email String
+User : +displayName String
+User : +createdAt DateTime
+
+class Session
+Session : +token String
+Session : +expiresAt DateTime
+Session : +isValid() bool
+
+class UserPreferences
+UserPreferences : +selectedLanguageCode String
+UserPreferences : +experienceLevel String
+
+class ClassCompletion
+ClassCompletion : +classId String
+ClassCompletion : +isComplete bool
+ClassCompletion : +completedAt DateTime
+
+class LessonCompletion
+LessonCompletion : +lessonId String
+LessonCompletion : +isComplete bool
+LessonCompletion : +classes List~ClassCompletion~
+
+class TestResult
+TestResult : +testId String
+TestResult : +bestScore int
+TestResult : +attempts int
+
+class ModuleCompletion
+ModuleCompletion : +moduleId String
+ModuleCompletion : +testPassed bool
+ModuleCompletion : +percentComplete double
+ModuleCompletion : +lessons List~LessonCompletion~
+ModuleCompletion : +testResult TestResult?
+ModuleCompletion o-- TestResult
+
+class UserProgress
+UserProgress : +userId String
+UserProgress : +moduleCompletions List~ModuleCompletion~
+
+class ProgressRecord
+ProgressRecord : +id String
+ProgressRecord : +userId String
+ProgressRecord : +entityId String
+ProgressRecord : +entityType String
+ProgressRecord : +status String
+ProgressRecord : +timestamp DateTime
+
+class SyncQueueItem
+SyncQueueItem : +id String
+SyncQueueItem : +record ProgressRecord
+SyncQueueItem o-- ProgressRecord
+SyncQueueItem : +createdAt DateTime
+SyncQueueItem : +retryCount int
+
+class PontisDomainException
+<<abstract>> PontisDomainException
+PontisDomainException : +message String
+PontisDomainException : +toString() String
+Exception <|.. PontisDomainException
+
+class CardSchedulingException
+PontisDomainException <|-- CardSchedulingException
+
+class SlotOccupiedException
+SlotOccupiedException : +slotIndex int
+PontisDomainException <|-- SlotOccupiedException
+
+class IncompleteSentenceException
+IncompleteSentenceException : +emptySlotsCount int
+PontisDomainException <|-- IncompleteSentenceException
+
+class AudioHardwareException
+AudioHardwareException : +cause String
+PontisDomainException <|-- AudioHardwareException
+
+class ModelInitializationException
+ModelInitializationException : +modelName String
+PontisDomainException <|-- ModelInitializationException
+
+class PrerequisiteNotMetException
+PrerequisiteNotMetException : +moduleId String
+PrerequisiteNotMetException : +uncompletedItem String
+PontisDomainException <|-- PrerequisiteNotMetException
+
+class AuthenticationFailedException
+AuthenticationFailedException : +reason String
+PontisDomainException <|-- AuthenticationFailedException
+
+class SyncNetworkException
+SyncNetworkException : +endpoint String
+PontisDomainException <|-- SyncNetworkException
+
+class Rating
+<<enumeration>> Rating
+Rating : +index int
+Rating : +values$ List~Rating~
+Rating : +again$ Rating
+Rating o-- Rating
+Rating : +hard$ Rating
+Rating o-- Rating
+Rating : +good$ Rating
+Rating o-- Rating
+Rating : +easy$ Rating
+Rating o-- Rating
+Enum <|.. Rating
+
+class ContentSource
+<<enumeration>> ContentSource
+ContentSource : +index int
+ContentSource : +values$ List~ContentSource~
+ContentSource : +tatoeba$ ContentSource
+ContentSource o-- ContentSource
+ContentSource : +mozillaCommonVoice$ ContentSource
+ContentSource o-- ContentSource
+ContentSource : +wikimedia$ ContentSource
+ContentSource o-- ContentSource
+Enum <|.. ContentSource
+
+class FSRSScheduler
+FSRSScheduler : +schedule() CardReview
+FSRSScheduler : +getDueCards() List<Flashcard>
+
+class FlashcardModel
+FlashcardModel : +loadCards() void
+FlashcardModel : +flipCard() void
+FlashcardModel : +rateCurrentCard() void
+FlashcardModel : +shuffleCards() void
+FlashcardModel : +getDueCards() List<Flashcard>
+FlashcardModel : +getCurrentCard() Flashcard?
+FlashcardModel : +getRemainingCount() int
+FlashcardModel : +isFlipped() bool
+AbstractModel <|-- FlashcardModel
+
+class AnswerChecker
+AnswerChecker : +normalize() String
+AnswerChecker : +compare() bool
+
+class FillInBlankModel
+FillInBlankModel : +loadExercise() void
+FillInBlankModel : +placeTile() void
+FillInBlankModel : +placeInFirstEmptySlot() int
+FillInBlankModel : +removeTile() void
+FillInBlankModel : +submit() bool
+FillInBlankModel : +reset() void
+FillInBlankModel : +isEvaluated() bool
+FillInBlankModel : +isCorrect() bool
+FillInBlankModel : +getPlacedTiles() Map<int, WordTile>
+FillInBlankModel : +getAvailableTiles() List<WordTile>
+FillInBlankModel : +getExercise() FillInBlankExercise?
+FillInBlankModel : +getSlotResults() Map<int, bool>
+FillInBlankModel : +getCorrectSentence() String?
+AbstractModel <|-- FillInBlankModel
+
+class SpeechRecognizer
+SpeechRecognizer : +transcribe()* String
+
+class VoskRecognizer
+VoskRecognizer : +transcribe() String
+SpeechRecognizer <|.. VoskRecognizer
+
+class WhisperRecognizer
+WhisperRecognizer : +transcribe() String
+SpeechRecognizer <|.. WhisperRecognizer
+
+class SpeechEvaluationModel
+SpeechEvaluationModel : +loadExercise() void
+SpeechEvaluationModel : +loadPhraseSet() void
+SpeechEvaluationModel : +startRecording() dynamic
+SpeechEvaluationModel : +stopRecording() dynamic
+SpeechEvaluationModel : +nextPhrase() void
+SpeechEvaluationModel : +skipPhrase() void
+SpeechEvaluationModel : +evaluateSpeech() PronunciationResult
+SpeechEvaluationModel : +isRecording() bool
+SpeechEvaluationModel : +getStatus() SpeechSessionStatus
+SpeechEvaluationModel : +getLastFailure() SpeechFailure?
+SpeechEvaluationModel : +getLastFailureMessage() String?
+SpeechEvaluationModel : +getExercise() PronunciationExercise?
+SpeechEvaluationModel : +getCurrentIndex() int
+SpeechEvaluationModel : +getPhraseCount() int
+SpeechEvaluationModel : +getCompletedCount() int
+SpeechEvaluationModel : +isSetComplete() bool
+SpeechEvaluationModel : +getLastResult() PronunciationResult?
+AbstractModel <|-- SpeechEvaluationModel
+
+class AzurePronunciationAssessor
+AzurePronunciationAssessor : +assess() PronunciationResult
+
+class AudioCapture
+AudioCapture : +start()* dynamic
+AudioCapture : +stop()* dynamic
+
+class SpeechTranscriber
+SpeechTranscriber : +transcribeAsync()* dynamic
+
+class SyncRecognizerTranscriber
+SyncRecognizerTranscriber : +transcribeAsync() dynamic
+SpeechTranscriber <|.. SyncRecognizerTranscriber
+
+class SpeechSessionStatus
+<<enumeration>> SpeechSessionStatus
+SpeechSessionStatus : +index int
+SpeechSessionStatus : +values$ List~SpeechSessionStatus~
+SpeechSessionStatus : +idle$ SpeechSessionStatus
+SpeechSessionStatus o-- SpeechSessionStatus
+SpeechSessionStatus : +recording$ SpeechSessionStatus
+SpeechSessionStatus o-- SpeechSessionStatus
+SpeechSessionStatus : +evaluating$ SpeechSessionStatus
+SpeechSessionStatus o-- SpeechSessionStatus
+Enum <|.. SpeechSessionStatus
+
+class SpeechFailure
+<<enumeration>> SpeechFailure
+SpeechFailure : +index int
+SpeechFailure : +values$ List~SpeechFailure~
+SpeechFailure : +microphone$ SpeechFailure
+SpeechFailure o-- SpeechFailure
+SpeechFailure : +recognizer$ SpeechFailure
+SpeechFailure o-- SpeechFailure
+Enum <|.. SpeechFailure
+
+class TestScoringModel
+TestScoringModel : +startTest() void
+TestScoringModel : +selectOption() void
+TestScoringModel : +submitCurrentAnswer() bool
+TestScoringModel : +nextQuestion() void
+TestScoringModel : +finishTest() TestAttempt
+TestScoringModel : +getScore() int
+TestScoringModel : +getCurrentQuestion() Question?
+TestScoringModel : +getCurrentQuestionIndex() int
+TestScoringModel : +getTest() Test?
+TestScoringModel : +getQuestionCount() int
+TestScoringModel : +getSelectedOption() AnswerOption?
+TestScoringModel : +getCurrentResult() bool?
+TestScoringModel : +getAnsweredCount() int
+TestScoringModel : +isAtEnd() bool
+TestScoringModel : +isFinished() bool
+TestScoringModel : +getLastAttempt() TestAttempt?
+TestScoringModel : +getPrerequisiteLock() PrerequisiteNotMetException?
+AbstractModel <|-- TestScoringModel
+
+class AuthService
+AuthService : +signUp()* dynamic
+AuthService : +signIn()* dynamic
+AuthService : +signOut()* dynamic
+AuthService : +resetPassword()* dynamic
+
+class AuthSessionModel
+AuthSessionModel : +signUp() dynamic
+AuthSessionModel : +signIn() dynamic
+AuthSessionModel : +signOut() dynamic
+AuthSessionModel : +resetPassword() dynamic
+AuthSessionModel : +requestAccountDeletion() void
+AuthSessionModel : +cancelAccountDeletion() void
+AuthSessionModel : +confirmAccountDeletion() dynamic
+AuthSessionModel : +getCurrentUser() User?
+AuthSessionModel : +getCurrentSession() Session?
+AuthSessionModel : +isAuthenticated() bool
+AuthSessionModel : +isBusy() bool
+AuthSessionModel : +isPendingDeletion() bool
+AuthSessionModel : +getLastError() Exception?
+AbstractModel <|-- AuthSessionModel
+
+class AccountDeletionService
+AccountDeletionService : +eraseAccount()* dynamic
+
+class OnboardingFlow
+OnboardingFlow : +currentStep int
+OnboardingFlow : +stepCount int
+OnboardingFlow : +isCompleted bool
+OnboardingFlow : +next() void
+OnboardingFlow : +back() void
+OnboardingFlow : +complete() void
+
+class OnboardingModel
+OnboardingModel : +nextStep() void
+OnboardingModel : +previousStep() void
+OnboardingModel : +selectLanguage() void
+OnboardingModel : +setExperienceLevel() void
+OnboardingModel : +completeOnboarding() void
+OnboardingModel : +getCurrentStep() int
+OnboardingModel : +getPreferences() UserPreferences
+OnboardingModel : +getSupportedLanguageCodes() Set<String>
+OnboardingModel : +isCompleted() bool
+AbstractModel <|-- OnboardingModel
+
+class CompletionRulesEngine
+CompletionRulesEngine : +isFlashcardClassComplete() bool
+CompletionRulesEngine : +isFillInBlankClassComplete() bool
+CompletionRulesEngine : +isPronunciationClassComplete() bool
+CompletionRulesEngine : +isLessonComplete() bool
+CompletionRulesEngine : +isModuleComplete() bool
+
+class SyncQueueManager
+SyncQueueManager : +enqueue() void
+SyncQueueManager : +flushQueue() dynamic
+SyncQueueManager : +discardUserItems() int
+SyncQueueManager : +getPendingItems() List<SyncQueueItem>
+
+class OutlineClass
+OutlineClass : +id String
+OutlineClass : +classType String
+OutlineClass : +itemCount int
+
+class OutlineLesson
+OutlineLesson : +id String
+OutlineLesson : +classes List~OutlineClass~
+
+class OutlineModule
+OutlineModule : +id String
+OutlineModule : +languageCode String
+OutlineModule : +title String
+OutlineModule : +testId String
+OutlineModule : +lessons List~OutlineLesson~
+
+class CurriculumOutline
+CurriculumOutline : +modules List~OutlineModule~
+
+class ProgressSyncService
+ProgressSyncService : +pushRecords()* dynamic
+
+class UserProgressModel
+UserProgressModel : +loadProgress() void
+UserProgressModel : +recordClassProgress() void
+UserProgressModel : +recordTestAttempt() void
+UserProgressModel : +purgeUserData() void
+UserProgressModel : +syncPendingProgress() dynamic
+UserProgressModel : +getUserProgress() UserProgress?
+UserProgressModel : +getModuleProgress() ModuleCompletion?
+UserProgressModel : +getOverallPercent() double
+UserProgressModel : +getLanguagePercent() double
+UserProgressModel : +isClassComplete() bool
+UserProgressModel : +getTestLock() PrerequisiteNotMetException?
+UserProgressModel : +getTestHistory() List<TestAttempt>
+UserProgressModel : +getPendingSyncCount() int
+UserProgressModel : +isSyncing() bool
+UserProgressModel : +getLastSyncError() Exception?
+AbstractModel <|-- UserProgressModel
+
+class PontisSupabaseClient
+PontisSupabaseClient : +query() List<dynamic>
+PontisSupabaseClient : +insert() void
+PontisSupabaseClient : +update() void
+PontisSupabaseClient : +delete() void
+
+class ContentRepository
+ContentRepository : +getLanguages() List<Language>
+ContentRepository : +getModules() List<Module>
+ContentRepository : +getLessons() List<Lesson>
+
+class ProgressRepository
+ProgressRepository : +saveCompletion() void
+ProgressRepository : +getProgress() UserProgress
+ProgressRepository : +saveReview() void
+
+class UserRepository
+UserRepository : +getUser() User
+UserRepository : +savePreferences() void
+UserRepository : +deleteUser() void
+
+class DemoProgressSyncService
+DemoProgressSyncService : +pushRecords() dynamic
+ProgressSyncService <|.. DemoProgressSyncService
+
+class DemoSpeechEngine
+DemoSpeechEngine : +transcribe() String
+DemoSpeechEngine : +transcribeAsync() dynamic
+SpeechRecognizer <|.. DemoSpeechEngine
+SpeechTranscriber <|.. DemoSpeechEngine
+
+class DemoAudioCapture
+DemoAudioCapture : +start() dynamic
+DemoAudioCapture : +stop() dynamic
+AudioCapture <|.. DemoAudioCapture
+
+class InMemoryDemoAuthService
+InMemoryDemoAuthService : +signUp() dynamic
+InMemoryDemoAuthService : +signIn() dynamic
+InMemoryDemoAuthService : +signOut() dynamic
+InMemoryDemoAuthService : +resetPassword() dynamic
+InMemoryDemoAuthService : +eraseAccount() dynamic
+AuthService <|.. InMemoryDemoAuthService
+AccountDeletionService <|.. InMemoryDemoAuthService
+
+class AudioRecorder
+AudioRecorder : +startRecording() void
+AudioRecorder : +stopRecording() Object
+AudioRecorder : +hasMicPermission() bool
+
+class AudioPlayer
+AudioPlayer : +play() void
+AudioPlayer : +pause() void
+AudioPlayer : +stop() void
+
+class SpeechService
+SpeechService : +evaluate() PronunciationResult
+
+class FlashcardController
+FlashcardController : +operation() void
+AbstractController <|-- FlashcardController
+
+class FillInBlankController
+FillInBlankController : +operation() void
+AbstractController <|-- FillInBlankController
+
+class SpeechEvaluationController
+SpeechEvaluationController : +operation() void
+AbstractController <|-- SpeechEvaluationController
+
+class TestScoringController
+TestScoringController : +operation() void
+AbstractController <|-- TestScoringController
+
+class AuthSessionController
+AuthSessionController : +operation() void
+AbstractController <|-- AuthSessionController
+
+class UserProgressController
+UserProgressController : +operation() void
+AbstractController <|-- UserProgressController
+
+class OnboardingController
+OnboardingController : +operation() void
+AbstractController <|-- OnboardingController
+
+class FillInBlankProgressBridge
+FillInBlankProgressBridge : +modelChanged() void
+FillInBlankProgressBridge : +dispose() void
+ModelListener <|.. FillInBlankProgressBridge
+
+class PronunciationProgressBridge
+PronunciationProgressBridge : +modelChanged() void
+PronunciationProgressBridge : +dispose() void
+ModelListener <|.. PronunciationProgressBridge
+
+class TestProgressBridge
+TestProgressBridge : +modelChanged() void
+TestProgressBridge : +dispose() void
+ModelListener <|.. TestProgressBridge
+
+class AccountPurgeBridge
+AccountPurgeBridge : +modelChanged() void
+AccountPurgeBridge : +dispose() void
+ModelListener <|.. AccountPurgeBridge
+
+class FlashcardProgressBridge
+FlashcardProgressBridge : +dispose() void
+FlashcardProgressBridge : +modelChanged() void
+ModelListener <|.. FlashcardProgressBridge
+
+class FlashcardView
+FlashcardView : +getController() FlashcardController
+FlashcardView : +setController() void
+FlashcardView : +getModel() FlashcardModel
+FlashcardView : +setModel() void
+FlashcardView : +createState() State<FlashcardView>
+StatefulWidget <|-- FlashcardView
+View <|.. FlashcardView
+
+class FillInBlankView
+FillInBlankView : +getController() FillInBlankController
+FillInBlankView : +setController() void
+FillInBlankView : +getModel() FillInBlankModel
+FillInBlankView : +setModel() void
+FillInBlankView : +getExercises() List<dynamic Function({FillInBlankExercise exercise, List<WordTile> wordBank})>
+FillInBlankView : +createState() State<FillInBlankView>
+StatefulWidget <|-- FillInBlankView
+View <|.. FillInBlankView
+
+class SpeechEvaluationView
+SpeechEvaluationView : +getController() SpeechEvaluationController
+SpeechEvaluationView : +setController() void
+SpeechEvaluationView : +getModel() SpeechEvaluationModel
+SpeechEvaluationView : +setModel() void
+SpeechEvaluationView : +getExercises() List<PronunciationExercise>
+SpeechEvaluationView : +createState() State<SpeechEvaluationView>
+StatefulWidget <|-- SpeechEvaluationView
+View <|.. SpeechEvaluationView
+
+class TestScoringView
+TestScoringView : +test Test
+TestScoringView o-- Test
+TestScoringView : +userIdProvider String Function
+TestScoringView o-- String Function
+TestScoringView : +getController() TestScoringController
+TestScoringView : +setController() void
+TestScoringView : +getModel() TestScoringModel
+TestScoringView : +setModel() void
+TestScoringView : +createState() State<TestScoringView>
+StatefulWidget <|-- TestScoringView
+View <|.. TestScoringView
+
+class AuthSessionView
+AuthSessionView : +getController() AuthSessionController
+AuthSessionView : +setController() void
+AuthSessionView : +getModel() AuthSessionModel
+AuthSessionView : +setModel() void
+AuthSessionView : +createState() State<AuthSessionView>
+StatefulWidget <|-- AuthSessionView
+View <|.. AuthSessionView
+
+class UserProgressView
+UserProgressView : +getController() UserProgressController
+UserProgressView : +setController() void
+UserProgressView : +getModel() UserProgressModel
+UserProgressView : +setModel() void
+UserProgressView : +createState() State<UserProgressView>
+StatefulWidget <|-- UserProgressView
+View <|.. UserProgressView
+
+class OnboardingView
+OnboardingView : +getController() OnboardingController
+OnboardingView : +setController() void
+OnboardingView : +getModel() OnboardingModel
+OnboardingView : +setModel() void
+OnboardingView : +createState() State<OnboardingView>
+StatefulWidget <|-- OnboardingView
+View <|.. OnboardingView
+
+class AppFlowShell
+AppFlowShell : +authModel AuthSessionModel
+AppFlowShell o-- AuthSessionModel
+AppFlowShell : +onboardingModel OnboardingModel
+AppFlowShell o-- OnboardingModel
+AppFlowShell : +authView AuthSessionView
+AppFlowShell o-- AuthSessionView
+AppFlowShell : +onboardingView OnboardingView
+AppFlowShell o-- OnboardingView
+AppFlowShell : +flashcardView FlashcardView
+AppFlowShell o-- FlashcardView
+AppFlowShell : +progressController UserProgressController?
+AppFlowShell o-- UserProgressController
+AppFlowShell : +progressModel UserProgressModel?
+AppFlowShell o-- UserProgressModel
+AppFlowShell : +outline CurriculumOutline?
+AppFlowShell o-- CurriculumOutline
+AppFlowShell : +fillInBlankView FillInBlankView?
+AppFlowShell o-- FillInBlankView
+AppFlowShell : +pronunciationView SpeechEvaluationView?
+AppFlowShell o-- SpeechEvaluationView
+AppFlowShell : +moduleTestView TestScoringView?
+AppFlowShell o-- TestScoringView
+AppFlowShell : +createState() State<AppFlowShell>
+StatefulWidget <|-- AppFlowShell
+
+class PontisAppConfig
+PontisAppConfig : +authDelay Duration
+PontisAppConfig : +authService AuthService?
+PontisAppConfig o-- AuthService
+PontisAppConfig : +deletionService AccountDeletionService?
+PontisAppConfig o-- AccountDeletionService
+PontisAppConfig : +progressSyncService ProgressSyncService?
+PontisAppConfig o-- ProgressSyncService
+PontisAppConfig : +syncFailFirstPushes int
+PontisAppConfig : +speechLatency Duration
+PontisAppConfig : +denyFirstMicStartAtPhraseIndex int?
+PontisAppConfig : +clock DateTime Function?
+PontisAppConfig o-- DateTime Function
+
+class PontisAppWiring
+PontisAppWiring : +app Widget
+PontisAppWiring o-- Widget
+PontisAppWiring : +authModel AuthSessionModel
+PontisAppWiring o-- AuthSessionModel
+PontisAppWiring : +onboardingModel OnboardingModel
+PontisAppWiring o-- OnboardingModel
+PontisAppWiring : +flashcardModel FlashcardModel
+PontisAppWiring o-- FlashcardModel
+PontisAppWiring : +fillInBlankModel FillInBlankModel
+PontisAppWiring o-- FillInBlankModel
+PontisAppWiring : +speechModel SpeechEvaluationModel
+PontisAppWiring o-- SpeechEvaluationModel
+PontisAppWiring : +testModel TestScoringModel
+PontisAppWiring o-- TestScoringModel
+PontisAppWiring : +progressModel UserProgressModel
+PontisAppWiring o-- UserProgressModel
+
+class PontisAppMain
+PontisAppMain : +build()$ PontisAppWiring
+PontisAppMain : +main()$ void

@@ -1,0 +1,52 @@
+@startuml
+set namespaceSeparator ::
+
+class "mvc_framework::src::model_event.dart::ModelEvent" {
+  +Object source
+  +String message
+  +dynamic payload
+  +String toString()
+}
+
+class "mvc_framework::src::model_listener.dart::ModelListener" {
+  +void modelChanged()
+}
+
+class "mvc_framework::src::model.dart::Model" {
+  +void notifyChanged()
+}
+
+class "mvc_framework::src::view.dart::View" {
+  +Controller? getController()
+  +void setController()
+  +Model? getModel()
+  +void setModel()
+}
+
+class "mvc_framework::src::controller.dart::Controller" {
+  +void setModel()
+  +Model? getModel()
+  +void setView()
+  +View? getView()
+}
+
+abstract class "mvc_framework::src::abstract_model.dart::AbstractModel" {
+  +void addModelListener()
+  +void removeModelListener()
+  +void notifyChanged()
+}
+
+"mvc_framework::src::model.dart::Model" <|-- "mvc_framework::src::abstract_model.dart::AbstractModel"
+
+abstract class "mvc_framework::src::abstract_controller.dart::AbstractController" {
+  +void setModel()
+  +Model? getModel()
+  +void setView()
+  +View? getView()
+  +void operation()
+}
+
+"mvc_framework::src::controller.dart::Controller" <|-- "mvc_framework::src::abstract_controller.dart::AbstractController"
+
+
+@enduml
