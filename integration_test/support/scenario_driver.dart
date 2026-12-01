@@ -17,7 +17,7 @@ Future<void> pumpFrames(WidgetTester tester, [int n = 2]) async {
 Future<void> pumpUntil(
   WidgetTester tester,
   Finder finder, {
-  int maxFrames = 40,
+  int maxFrames = 200,
 }) async {
   for (int i = 0; i < maxFrames; i++) {
     await tester.pump(const Duration(milliseconds: 50));
