@@ -30,3 +30,5 @@ key.properties
 secrets.json
 google-services.json
 GoogleService-Info.plist
+# Phase 8 deliverable archive: built outside the repo, never tracked
+/Pontis_Final_Deliverables_*
