@@ -1,0 +1,180 @@
+# Pontis SRS requirements register (Phase 8). One row per SRS shall-bullet in sections 3.1-3.5 and 4.1-4.6, plus each Stimulus/Response pair of 3.2.x.2.
+# Status: TESTED = a frozen test cites the ID. DEFERRED = deferred with a reason from claude/phase7_deferral_log.md (docs/phase7_deferral_log.md). GAP = in scope, no frozen test cites the ID, listed for a human ruling; never counted as covered.
+# IDs follow the convention the tests already use: SRS-<section>-<group initials>-<ordinal within the group>; SR rows are the n-th Stimulus/Response pair; section 4 rows are numbered by bullet order.
+id	section	status	reason	summary
+SRS-3.1.1-OSS-1	3.1.1	GAP	no frozen test cites this ID	login, sign-up and onboarding screens
+SRS-3.1.1-OSS-2	3.1.1	GAP	no frozen test cites this ID	language selection screen
+SRS-3.1.1-CNI-1	3.1.1	GAP	no frozen test cites this ID	module overview screen
+SRS-3.1.1-CNI-2	3.1.1	GAP	no frozen test cites this ID	lesson and class navigation screens
+SRS-3.1.1-IEI-1	3.1.1	GAP	no frozen test cites this ID	flashcard tap-to-flip and swipe interface
+SRS-3.1.1-IEI-2	3.1.1	GAP	no frozen test cites this ID	fill-in-blank word-tile interface
+SRS-3.1.1-IEI-3	3.1.1	GAP	no frozen test cites this ID	microphone recording interface with indicators
+SRS-3.1.1-ATS-1	3.1.1	GAP	no frozen test cites this ID	test screens with image, scenario and audio prompts
+SRS-3.1.1-ATS-2	3.1.1	GAP	no frozen test cites this ID	multiple-choice buttons and results screen
+SRS-3.1.1-PAD-1	3.1.1	GAP	no frozen test cites this ID	progress dashboard
+SRS-3.1.1-SAFD-1	3.1.1	GAP	no frozen test cites this ID; see SRS-4.2-1 and SRS-4.2-3, which tests do cite; no connectivity detection (N-B1)	on-screen alerts for lost connectivity and denied microphone
+SRS-3.1.2-AII-1	3.1.2	DEFERRED	issue 35: real recorder deferred; stubs 4-6; the model uses the AudioCapture seam with DEMO capture	microphone capture interface
+SRS-3.1.2-AOI-1	3.1.2	DEFERRED	issue 27: audio playback deferred; stubs 1-3	speaker and headphone output
+SRS-3.1.2-TDI-1	3.1.2	GAP	no frozen test cites this ID	touchscreen interface (taps, flips, swipes)
+SRS-3.1.3-CBAA-1	3.1.3	DEFERRED	no Supabase project or keys; stubs 14-20	Supabase REST authentication, content and progress
+SRS-3.1.3-SRPPE-1	3.1.3	DEFERRED	ruling G1: Vosk engine is a seam; stub 35 (issue 35)	Vosk on-device speech engine interface
+SRS-3.1.3-SRPPE-2	3.1.3	DEFERRED	ruling PR1: Azure assessor injected and never called; stub 34	Azure pronunciation assessment interface
+SRS-3.1.3-DBMS-1	3.1.3	DEFERRED	no Supabase; stubs 8-20 (repositories)	hosted PostgreSQL via Supabase
+SRS-3.1.3-CASS-1	3.1.3	DEFERRED	no Supabase Storage; content is DEMO (issues 31, 39)	Supabase Storage media assets
+SRS-3.1.4-SNT-1	3.1.4	DEFERRED	no Supabase; TLS deferred (log section 4, SRS 4.3-3)	HTTPS TLS 1.3 transport
+SRS-3.1.4-BPAKP-1	3.1.4	DEFERRED	no Supabase Edge Function; ruling PR1 (Azure never called)	Azure requests via Edge Function
+SRS-3.1.4-BAS-1	3.1.4	DEFERRED	no Supabase Storage; stubs 14-20	background asset download
+SRS-3.1.4-CRDR-1	3.1.4	DEFERRED	resumable downloads deferred (log section 4, SRS 4.1-2)	resume downloads after interruption
+SRS-3.1.4-BOOP-1	3.1.4	GAP	no frozen test cites this ID	low-bandwidth optimisation of text curriculum and progress logs
+SRS-3.1.4-BOOP-2	3.1.4	DEFERRED	stubs 35 and 36: real recognizer deferred; DEMO capture	Vosk recognition fully on-device
+SRS-3.2.1.2-SR-1	3.2.1.2	TESTED	-	open a class or due review: fetch cards, show first card
+SRS-3.2.1.2-SR-2	3.2.1.2	GAP	no frozen test cites this ID; flip behaviour is tested under SRS-3.2.1.3-FGI-1	tap flips the card
+SRS-3.2.1.2-SR-3	3.2.1.2	TESTED	-	rate recall; FSRS schedules next review and advances
+SRS-3.2.1.3-CCMD-1	3.2.1.3	TESTED	-	two-sided card content
+SRS-3.2.1.3-FGI-1	3.2.1.3	TESTED	-	tap flips between faces
+SRS-3.2.1.3-NM-1	3.2.1.3	GAP	no frozen test cites this ID; carried item NM-1 (deferral log section 2b)	sequential navigation by swipe or arrows
+SRS-3.2.1.3-OR-1	3.2.1.3	TESTED	-	shuffle option
+SRS-3.2.1.3-PI-1	3.2.1.3	TESTED	-	remaining-cards progress indicator
+SRS-3.2.1.3-RAF-1	3.2.1.3	TESTED	-	prompt for Again/Hard/Good/Easy after flip
+SRS-3.2.1.3-RAF-2	3.2.1.3	TESTED	-	FSRS computes due, difficulty, stability, last review (formulas not verified against the official reference, issue 3)
+SRS-3.2.1.3-FDR-1	3.2.1.3	DEFERRED	getDueCards stubs 30 and 31; issue 3: needs persisted CardReview data	due-only review sessions
+SRS-3.2.1.3-FDR-2	3.2.1.3	GAP	no frozen test cites this ID; carried item FDR-2 (deferral log section 2b)	filter to unlearned cards
+SRS-3.2.1.3-UGCD-1	3.2.1.3	GAP	no frozen test cites this ID	grammar cards share display, navigation and FSRS rules
+SRS-3.2.1.3-AIOP-1	3.2.1.3	DEFERRED	no Supabase; flashcard content is DEMO	fetch card content from Supabase
+SRS-3.2.1.3-AIOP-2	3.2.1.3	DEFERRED	stub 13 and issue 26: CardReview persistence deferred; progress is in memory per run	persist review parameters locally and sync
+SRS-3.2.2.2-SR-1	3.2.2.2	TESTED	-	load sentence, blanks, shuffled tile bank
+SRS-3.2.2.2-SR-2	3.2.2.2	TESTED	-	tap tile fills first free slot
+SRS-3.2.2.2-SR-3	3.2.2.2	TESTED	-	tap slot or tile returns it to the bank
+SRS-3.2.2.2-SR-4	3.2.2.2	TESTED	-	Check evaluates the sentence and shows feedback
+SRS-3.2.2.3-SBR-1	3.2.2.3	GAP	no frozen test cites this ID	sentences with blank slots (Tatoeba-sourced content is DEMO, issue 31)
+SRS-3.2.2.3-WBG-1	3.2.2.3	TESTED	-	word bank with correct tiles and distractors
+SRS-3.2.2.3-TBS-1	3.2.2.3	TESTED	-	tap-based tile selection
+SRS-3.2.2.3-TDR-1	3.2.2.3	TESTED	-	tile deselection by tapping the slot
+SRS-3.2.2.3-SAP-1	3.2.2.3	TESTED	-	sentence audio control (playback itself is deferred, issue 27)
+SRS-3.2.2.3-RE-1	3.2.2.3	TESTED	-	evaluate submitted tiles against the key
+SRS-3.2.2.3-RE-2	3.2.2.3	TESTED	-	green and red feedback
+SRS-3.2.2.3-RSD-1	3.2.2.3	TESTED	-	correct order and remedial explanation (hint reused as explanation, issue 28)
+SRS-3.2.3.2-SR-1	3.2.3.2	TESTED	-	pronunciation prompt, audio button and record control
+SRS-3.2.3.2-SR-2	3.2.3.2	DEFERRED	issue 27: audio playback deferred; stubs 1-3	native reference clip plays
+SRS-3.2.3.2-SR-3	3.2.3.2	TESTED	-	record, transcribe, evaluate, pass or fail, retry (DEMO capture; real recognizer deferred, issue 35)
+SRS-3.2.3.3-TPRA-1	3.2.3.3	TESTED	-	target prompt with audio control
+SRS-3.2.3.3-ODARC-1	3.2.3.3	TESTED	-	start and stop recording control
+SRS-3.2.3.3-LST-1	3.2.3.3	TESTED	-	transcribe locally and never upload (engine is a DEMO seam)
+SRS-3.2.3.3-SLE-1	3.2.3.3	TESTED	-	normalized Levenshtein, pass at >= 0.80
+SRS-3.2.3.3-VFR-1	3.2.3.3	TESTED	-	pass or fail indicator
+SRS-3.2.3.3-VFR-2	3.2.3.3	TESTED	-	unlimited retries
+SRS-3.2.3.3-SREM-1	3.2.3.3	TESTED	-	engine decoupled behind an interface
+SRS-3.2.3.3-PMFF-1	3.2.3.3	TESTED	-	fallback message when permission is denied or model fails
+SRS-3.2.3.3-PMFF-2	3.2.3.3	TESTED	-	re-request, retry or skip without halting progress
+SRS-3.2.4.2-SR-1	3.2.4.2	TESTED	-	access attempt checks prerequisites, unlock or lock
+SRS-3.2.4.2-SR-2	3.2.4.2	GAP	no frozen test cites this ID	start an unlocked test and fetch the first question
+SRS-3.2.4.2-SR-3	3.2.4.2	GAP	no frozen test cites this ID	select an answer: immediate feedback and advance
+SRS-3.2.4.2-SR-4	3.2.4.2	GAP	no frozen test cites this ID	submit final answer: score, summary, save
+SRS-3.2.4.3-PCG-1	3.2.4.3	GAP	no frozen test cites this ID; gating is exercised by tests that cite SRS-3.2.4.2-SR-1 and SRS-3.2.6.3-HCR-5	prerequisite completion gating
+SRS-3.2.4.3-SMC-1	3.2.4.3	TESTED	-	single-select multiple-choice only
+SRS-3.2.4.3-IBAI-1	3.2.4.3	DEFERRED	issue 39: ImageQuestion images not loaded (DEMO placeholder icons)	image-based items
+SRS-3.2.4.3-RWSAI-1	3.2.4.3	GAP	no frozen test cites this ID	real-world scenario items (DEMO test data, issue 43)
+SRS-3.2.4.3-ALCI-1	3.2.4.3	DEFERRED	issue 27: audio playback deferred	audio listening items
+SRS-3.2.4.3-ICS-1	3.2.4.3	TESTED	-	immediate correct or incorrect feedback
+SRS-3.2.4.3-ICS-2	3.2.4.3	TESTED	-	final percentage score (pass mark is the test's own passingScore, DEMO 70)
+SRS-3.2.4.3-PAI-1	3.2.4.3	DEFERRED	issue 38: TestAttempt has no item-response field; no Supabase	persist attempts and send analytics
+SRS-3.2.5.2-SR-1	3.2.5.2	TESTED	-	welcome screen with sign up, log in, recovery
+SRS-3.2.5.2-SR-2	3.2.5.2	TESTED	-	credentials validated and tokens issued (DEMO in-memory auth)
+SRS-3.2.5.2-SR-3	3.2.5.2	TESTED	-	new user: language, survey, structure intro, dashboard
+SRS-3.2.5.3-URA-1	3.2.5.3	TESTED	-	register by email and password or SSO (DEMO in-memory auth)
+SRS-3.2.5.3-ULS-1	3.2.5.3	TESTED	-	authenticate returning users (DEMO in-memory auth)
+SRS-3.2.5.3-ULS-2	3.2.5.3	DEFERRED	issue 26 and S-J1: no persistence; every launch starts signed out	session persists across restarts
+SRS-3.2.5.3-SCTS-1	3.2.5.3	DEFERRED	keychain and keystore storage deferred (log section 4, SRS 4.3-2)	tokens in secure OS storage
+SRS-3.2.5.3-PRR-1	3.2.5.3	TESTED	-	password recovery email and reset
+SRS-3.2.5.3-TLS-1	3.2.5.3	TESTED	-	target language required after signup
+SRS-3.2.5.3-TLS-2	3.2.5.3	TESTED	-	optional experience survey
+SRS-3.2.5.3-CSI-1	3.2.5.3	TESTED	-	crash-course structure overview
+SRS-3.2.5.3-APM-1	3.2.5.3	GAP	no frozen test cites this ID	account settings screen to update profile and password
+SRS-3.2.5.3-UL-1	3.2.5.3	TESTED	-	manual logout clears session state
+SRS-3.2.5.3-ADE-1	3.2.5.3	GAP	no frozen test cites this ID; deletion UI unreachable in the composed app (O-H1)	Delete Account option in settings
+SRS-3.2.5.3-ADE-2	3.2.5.3	TESTED	-	explicit permanent-deletion confirmation
+SRS-3.2.5.3-ADE-3	3.2.5.3	TESTED	-	erase credentials, profile, progress, FSRS (in-memory only; server-side erase deferred; FSRS reviews survive, O-H3)
+SRS-3.2.5.3-ADE-4	3.2.5.3	TESTED	-	sign out and purge local data (AccountPurgeBridge, 882116b)
+SRS-3.2.6.2-SR-1	3.2.6.2	TESTED	-	finishing an activity updates completion and stores locally
+SRS-3.2.6.2-SR-2	3.2.6.2	TESTED	-	progress dashboard aggregates results
+SRS-3.2.6.2-SR-3	3.2.6.2	TESTED	-	reconnect pushes queued progress (manual flush; no connectivity detection, N-B1)
+SRS-3.2.6.3-HCR-1	3.2.6.3	TESTED	-	flashcard class complete after every card is rated
+SRS-3.2.6.3-HCR-2	3.2.6.3	TESTED	-	fill-in-blank class complete after every sentence is answered
+SRS-3.2.6.3-HCR-3	3.2.6.3	TESTED	-	pronunciation class complete after every phrase is passed or skipped
+SRS-3.2.6.3-HCR-4	3.2.6.3	TESTED	-	lesson complete when all classes complete
+SRS-3.2.6.3-HCR-5	3.2.6.3	TESTED	-	module complete when its module test is passed
+SRS-3.2.6.3-PCR-1	3.2.6.3	TESTED	-	completed flashcard sets stay reviewable
+SRS-3.2.6.3-MLT-1	3.2.6.3	TESTED	-	modules tracked per language
+SRS-3.2.6.3-PDV-1	3.2.6.3	TESTED	-	dashboard per language and per module
+SRS-3.2.6.3-MTH-1	3.2.6.3	TESTED	-	score history for every test attempt
+SRS-3.2.6.3-PAW-1	3.2.6.3	DEFERRED	issue 25: per-attempt history and weakness analytics deferred (O-C1)	log accuracy and identify weak areas
+SRS-3.2.6.3-DIR-1	3.2.6.3	DEFERRED	no Supabase: row-level security deferred (log section 4)	per-user data isolation
+SRS-3.2.6.3-OPS-1	3.2.6.3	TESTED	-	progress persisted locally while offline (in memory per run, issue 26)
+SRS-3.2.6.3-OPS-2	3.2.6.3	TESTED	-	upload cached progress on reconnection (flush is manual; no auto-sync, N-B1)
+SRS-3.3-ACSL-1	3.3	GAP	no frozen test cites this ID; on-device, release-mode and disk-cold measurement deferred (log section 4)	cold start within 3.0 s
+SRS-3.3-UITRT-1	3.3	TESTED	-	UI transitions within 100 ms (host measurement; on-device deferred)
+SRS-3.3-PSPL-1	3.3	TESTED	-	speech feedback within 2.0 s (DEMO recognizer; real latency and on-device deferred)
+SRS-3.3-APILB-1	3.3	DEFERRED	issue 27: audio playback deferred; not measured	audio playback within 500 ms
+SRS-3.3-APILB-2	3.3	DEFERRED	issue 27: audio pre-buffer not implemented or measured	pre-buffer audio on lesson open
+SRS-3.3-ILCDS-1	3.3	DEFERRED	no Supabase: lesson download not measurable (log section 4)	lesson download within 3.0 s
+SRS-3.3-NIOEE-1	3.3	GAP	no frozen test cites this ID; deferral log section 4 says guard_offline_purity and Scenario B cover it, but they do not cite this ID	exercises run without network requests
+SRS-3.4.1-DBE-1	3.4.1	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	Supabase managed PostgreSQL
+SRS-3.4.1-DBE-2	3.4.1	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	media in Storage, URIs in tables
+SRS-3.4.2-UAPS-1	3.4.2	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	user profile schema
+SRS-3.4.2-CCS-1	3.4.2	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	curriculum schema
+SRS-3.4.2-MAAMS-1	3.4.2	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	media attribution schema
+SRS-3.4.2-UPPFSS-1	3.4.2	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	progress and FSRS schema
+SRS-3.4.3-EHRI-1	3.4.3	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	module and lesson hierarchy integrity
+SRS-3.4.3-EHRI-2	3.4.3	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	progress foreign keys
+SRS-3.4.3-RLS-1	3.4.3	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	row-level security on user data
+SRS-3.4.3-RLS-2	3.4.3	DEFERRED	no Supabase project or keys; no database layer (stubs 8-20)	read-only curriculum for users
+SRS-3.4.4-LDCSP-1	3.4.4	DEFERRED	issues 25 and 26: no local database; progress is in memory per run	local DB cache of pending logs and FSRS schedules
+SRS-3.4.4-LDCSP-2	3.4.4	DEFERRED	N-B1: no connectivity detection or auto-sync; manual sync works	automatic sync on network restoration
+SRS-3.5.1-SCCPA-1	3.5.1	GAP	no frozen test cites this ID; structural fact; pubspec and project layout	Flutter single codebase for iOS and Android
+SRS-3.5.1-BIB-1	3.5.1	DEFERRED	no Supabase project or keys	Supabase exclusively for auth, DB and storage
+SRS-3.5.1-MODSE-1	3.5.1	DEFERRED	ruling G1: Vosk is a seam; stub 35	Vosk integration behind a decoupled interface
+SRS-3.5.2-ASGPD-1	3.5.2	DEFERRED	release preparation; Android application id still com.example.pontis (log section 2b)	App Store and Play policy compliance
+SRS-3.5.2-PNNS-1	3.5.2	GAP	no frozen test cites this ID	Android back and iOS swipe-back support
+SRS-3.5.3-DMPR-1	3.5.3	GAP	no frozen test cites this ID; see SRS-3.2.3.3-PMFF-1 and PMFF-2 for the denial path	request microphone permission on first pronunciation entry
+SRS-3.5.3-AELP-1	3.5.3	GAP	no frozen test cites this ID	purge recorded audio after evaluation
+SRS-3.5.4-TPALA-1	3.5.4	DEFERRED	issue 31: content is DEMO; no content source	license terms and attribution text
+SRS-3.5.5-SRDTA-1	3.5.5	GAP	no frozen test cites this ID	VoiceOver, TalkBack and font scaling
+SRS-3.5.5-CIFV-1	3.5.5	GAP	no frozen test cites this ID	feedback not by colour alone
+SRS-3.5.5-CRTTM-1	3.5.5	GAP	no frozen test cites this ID	4.5:1 text contrast
+SRS-3.5.5-CRTTM-2	3.5.5	GAP	no frozen test cites this ID	44 pt and 48 dp touch targets
+SRS-4.1-1	4.1	DEFERRED	stub 35: real recognizer deferred	recognition on-device (Vosk)
+SRS-4.1-2	4.1	DEFERRED	resumable downloads deferred (log section 4)	resume interrupted downloads
+SRS-4.1-3	4.1	DEFERRED	no Supabase: availability is an operational target	99.9% cloud availability
+SRS-4.1-4	4.1	DEFERRED	no Supabase project or keys	rely on Supabase managed infrastructure
+SRS-4.1-5	4.1	GAP	no frozen test cites this ID; log section 4: NIOEE-1 is covered by guard_offline_purity and Scenario B	exercises usable offline once loaded
+SRS-4.1-6	4.1	TESTED	-	cache progress and FSRS data locally, sync on return (manual flush; no auto-sync, N-B1)
+SRS-4.2-1	4.2	TESTED	-	non-blocking offline alert
+SRS-4.2-2	4.2	TESTED	-	stay in the exercise when connectivity drops
+SRS-4.2-3	4.2	TESTED	-	message and options when microphone permission is denied or model fails
+SRS-4.2-4	4.2	GAP	no frozen test cites this ID; raw exception text shown under the speech failure title (O-E2)	friendly retry messages, no raw errors
+SRS-4.2-5	4.2	GAP	no frozen test cites this ID	validate user input before submit
+SRS-4.2-6	4.2	DEFERRED	crash recovery deferred (log section 4)	restore last saved progress after unexpected close
+SRS-4.3-1	4.3	DEFERRED	DEMO in-memory auth; no Supabase; multi-factor not implemented (N-A1, O-H1)	email, SSO and multi-factor via Supabase Auth
+SRS-4.3-2	4.3	DEFERRED	keychain storage deferred (log section 4)	tokens only in Keychain or Keystore
+SRS-4.3-3	4.3	DEFERRED	TLS deferred (log section 4)	HTTPS with TLS 1.3
+SRS-4.3-4	4.3	DEFERRED	Edge Function key insulation deferred (log section 4); ruling PR1	Azure requests through an Edge Function
+SRS-4.3-5	4.3	DEFERRED	row-level security deferred (log section 4)	row-level security per user
+SRS-4.3-6	4.3	GAP	no frozen test cites this ID; see SRS-3.5.3 AELP-1	voice kept in memory and deleted after evaluation
+SRS-4.3-7	4.3	GAP	no frozen test cites this ID; see SRS-3.2.3.3-PMFF-1	microphone permission only on first entry
+SRS-4.3-8	4.3	DEFERRED	server-side purge deferred (log section 4); local purge is covered by SRS-3.2.5.3-ADE-4	account deletion erases server data and local data
+SRS-4.3-9	4.3	GAP	no frozen test cites this ID	VoiceOver and TalkBack support
+SRS-4.4-1	4.4	GAP	no frozen test cites this ID; structure is guarded by scripts/guards/guard_mvc_boundaries.sh	single codebase organised into six components
+SRS-4.4-2	4.4	GAP	no frozen test cites this ID; see SRS-3.2.3.3-SREM-1	speech engine behind a swappable interface
+SRS-4.4-3	4.4	DEFERRED	no Supabase project	versioned Supabase migrations
+SRS-4.4-4	4.4	DEFERRED	issue 31: content is DEMO; no content source	curriculum content stored in the database
+SRS-4.4-5	4.4	DEFERRED	issue 31: content is DEMO; no content source	attribution and licence metadata kept
+SRS-4.4-6	4.4	GAP	no frozen test cites this ID	document third-party dependencies and versions
+SRS-4.5-1	4.5	GAP	no frozen test cites this ID	first-time user completes onboarding in 3 minutes
+SRS-4.5-2	4.5	GAP	no frozen test cites this ID	a class takes 5 to 10 minutes
+SRS-4.5-3	4.5	GAP	no frozen test cites this ID	consistent navigation across components
+SRS-4.5-4	4.5	GAP	no frozen test cites this ID	immediate non-colour feedback on every exercise
+SRS-4.5-5	4.5	GAP	no frozen test cites this ID	font scaling, 4.5:1 contrast, 44 pt and 48 dp targets
+SRS-4.5-6	4.5	GAP	no frozen test cites this ID	platform-standard navigation
+SRS-4.6-1	4.6	GAP	no frozen test cites this ID; structural fact	Android and iOS from one Flutter codebase
+SRS-4.6-2	4.6	DEFERRED	no Supabase project or keys	backend access through Supabase REST and PostgreSQL
+SRS-4.6-3	4.6	DEFERRED	issue 26: progress is in memory per run; no persistence	content and progress independent of the device
